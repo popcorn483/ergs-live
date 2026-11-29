@@ -186,6 +186,32 @@ footer{margin-top:28px;font-size:13px;color:var(--dim);display:flex;flex-wrap:wr
 .btn.small{min-height:34px;padding:4px 10px;font-size:13px}
 .box.coach{border-color:rgba(220,192,138,.35)}
 .box h3{display:flex;align-items:center;gap:8px}
+/* SCORING ON A PHONE (29 November 2026): while a coach is scoring a live match, everything above the score pad is squeezed so the
+   clock controls and the whole pad are on screen without scrolling. The scoreboard becomes a short strip (small crests, score,
+   clock), the share button moves below the pad, the pad loses its heading, its buttons are a little shorter and the two cards
+   share a row. Marked by <i class="scoring-on"> in the match view. */
+.pad .cardrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pad .cardrow .btn{min-width:0;padding-left:6px;padding-right:6px;justify-content:center;opacity:1}
+.pad .cardrow .btn small{display:none}.pad .cardrow .btn span{flex:0 1 auto;text-align:center;font-weight:800;letter-spacing:.06em}   /* the colour of the button says which card */
+.pad .cardrow .btn.yc{color:#F3C443;border-color:rgba(243,196,67,.6);background:rgba(243,196,67,.08)}.pad .cardrow .btn.rc{color:#ff8377;border-color:rgba(229,72,59,.65);background:rgba(229,72,59,.1)}
+@media (max-width:640px){
+  #view:has(.scoring-on) .back{margin-bottom:4px}
+  #view:has(.scoring-on) .sb{padding:8px 10px 10px;gap:4px;border-radius:12px}
+  #view:has(.scoring-on) .sb-meta{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #view:has(.scoring-on) .sb-main{gap:8px}
+  #view:has(.scoring-on) .sb .side{gap:3px}
+  #view:has(.scoring-on) .sb .crest.big{width:36px;height:36px}#view:has(.scoring-on) .sb .crest.big.ini{font-size:13px}
+  #view:has(.scoring-on) .sb .side b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #view:has(.scoring-on) .sb .score{font-size:40px}
+  #view:has(.scoring-on) .sb .clock{font-size:15px;padding:2px 10px;margin-top:-2px}
+  #view:has(.scoring-on) .sb .vw{display:none}
+  #view:has(.scoring-on) .box.coach.ckline{margin-top:8px;padding:8px}#view:has(.scoring-on) .box.coach.ckline .ctrl .btn{min-height:44px}
+  #view:has(.scoring-on) .padbox{margin-top:8px;padding:8px}
+  #view:has(.scoring-on) .padbox h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #view:has(.scoring-on) .pad .col{gap:5px}#view:has(.scoring-on) .pad .side-h{min-height:0;margin-bottom:1px}
+  #view:has(.scoring-on) .pad .btn{min-height:44px}#view:has(.scoring-on) .pad .btn.try{min-height:50px}
+  #view:has(.scoring-on) .pad .btn:is(.dg,.pt,.yc,.rc){min-height:40px}
+  #view:has(.scoring-on) .mv-icons{margin:10px 0 4px}
+}
 /* the clock controls during a half: one line, no heading (it is still there for screen readers) */
 .box.coach.ckline{padding:10px}.box.coach.ckline h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .box.coach.ckline .ctrl{flex-wrap:nowrap;gap:8px}.box.coach.ckline .ctrl .btn{min-height:48px;white-space:nowrap}
@@ -865,11 +891,11 @@ details.rg-cd>summary>b{display:grid;gap:3px;position:relative;padding-right:22p
 </style>
 </head>
 <body>
-<script>window.ERGS_VER = '693e2debdb';</script>
-<script src="config.js?v=693e2debdb"></script>
-<script src="crest.js?v=693e2debdb"></script>
-<script src="app.js?v=693e2debdb"></script>
-<script src="icons.js?v=693e2debdb"></script>
-<script type="module" src="fb.js?v=693e2debdb"></script>
+<script>window.ERGS_VER = '29f85881af';</script>
+<script src="config.js?v=29f85881af"></script>
+<script src="crest.js?v=29f85881af"></script>
+<script src="app.js?v=29f85881af"></script>
+<script src="icons.js?v=29f85881af"></script>
+<script type="module" src="fb.js?v=29f85881af"></script>
 </body>
 </html>

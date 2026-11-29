@@ -1744,7 +1744,7 @@ function coachPanel(m){
   if (m.status === '1H' || m.status === '2H') clock += `<button type="button" class="btn ck-ic${running ? '' : ' paused'}" data-act="pause" aria-label="${running ? 'Pause the clock' : 'Restart the clock'}" title="${running ? 'Pause the clock' : 'Restart the clock'}">${ic}</button>`
     + `<button type="button" class="btn ghost ck-n" data-act="minus" aria-label="Take a minute off the clock" title="Take a minute off the clock">−1<small>min</small></button><button type="button" class="btn ghost ck-n" data-act="plus" aria-label="Add a minute to the clock" title="Add a minute to the clock">+1<small>min</small></button>`;
   if (m.status === 'FT') clock = b('reopen', 'Reopen match');
-  const pad = ['H', 'A'].map(s => `<div class="col"><div class="side-h">${crest(s === 'H' ? m.home : m.away)}<span>${esc(dn(s === 'H' ? m.home : m.away))}</span></div>${['try','con','pen','dg','pt','yc','rc'].map(k => `<button type="button" class="btn ${PTS[k] ? 'pts' : 'card'} ${k}" data-ev="${k}" data-side="${s}" ${m.status === 'pre' || m.status === 'FT' ? 'disabled' : ''}><span>${EVK[k][0]}</span><small>${PTS[k] ? '+' + PTS[k] : '■'}</small></button>`).join('')}</div>`).join('');
+  const pad = ['H', 'A'].map(s => `<div class="col"><div class="side-h">${crest(s === 'H' ? m.home : m.away)}<span>${esc(dn(s === 'H' ? m.home : m.away))}</span></div>${['try','con','pen','dg','pt','yc','rc'].map(k => `${k === 'yc' ? '<div class="cardrow">' : ''}<button type="button" class="btn ${PTS[k] ? 'pts' : 'card'} ${k}" data-ev="${k}" data-side="${s}" ${PTS[k] ? '' : `aria-label="${EVK[k][0]}"`} ${m.status === 'pre' || m.status === 'FT' ? 'disabled' : ''}><span>${PTS[k] ? EVK[k][0] : EVK[k][0].replace(/ card$/i, '')}</span><small>${PTS[k] ? '+' + PTS[k] : '■'}</small></button>${k === 'rc' ? '</div>' : ''}`).join('')}</div>`).join('');   // the two cards share a row
   const notes0 = usOf(m) ? oppNoteBox(m) : '', opp = usOf(m) === 'H' ? m.away : m.home, live = ['1H', 'HT', '2H'].includes(m.status);
   // coaches see only what the moment needs: Kick off before the game, the score pad during it; notes and match settings fold away
   const notes = notes0 ? `<details class="box coach dt"${m.status === 'pre' && /opp-notes has/.test(notes0) ? ' open' : ''}><summary>Notes on ${esc(opp)}</summary>${notes0}</details>` : '';
@@ -1753,7 +1753,7 @@ function coachPanel(m){
   // a match that has already happened without live scoring: type the final score and mark it played
   if (m.status === 'pre' && kot(m) && kot(m) < now0()) clock += b('setscore', '✓ Mark as played and add the score', m.off ? 'primary' : '');
   return `${m.status !== 'FT' ? `<div class="box coach${m.status === 'pre' ? ' ko-box' : ''}${m.status === '1H' || m.status === '2H' ? ' ckline' : ''}"><h3>Match clock</h3><div class="ctrl">${clock}</div>${m.status === 'pre' && !m.off ? '<p class="hint">The scoring buttons appear when you press Kick off.</p>' : ''}</div>` : ''}
-    ${live ? `<div class="box coach"><h3>Score</h3><div class="pad">${pad}</div></div>
+    ${live ? `<div class="box coach padbox"><h3>Score</h3><div class="pad">${pad}</div></div>
     <div class="box coach"><h3>Commentary</h3><form class="inline" id="noteForm"><input class="input" id="noteIn" maxlength="140" placeholder="Big turnover at the breakdown" aria-label="Commentary line"><button class="btn" type="submit">Post</button></form></div>` : ''}
     ${m.status === 'FT' && usOf(m) ? afterBox(m) : ''}
     ${mNoteBox(m)}${notes}${settings}`;
@@ -1788,8 +1788,9 @@ function viewMatch(m){
   const calOne = m.status === 'pre' && kot(m) && m.off !== 'cancelled' && kot(m) > Date.now() - 3*3600e3 ? IB(`data-cal1="${esc(m.id)}"`, 'Add to calendar', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>') : '';
   const wxBox = m.status === 'pre' && m.off !== 'cancelled' && kot(m) && kot(m) - Date.now() < 15.5*864e5 ? `<div class="box wx-big" data-wx="${esc(m.id)}" hidden></div>` : '';
   const shareOne = DATA.demo ? '' : `<button type="button" class="sh-pill${isLive(m) ? ' live' : ''}" data-shm="${esc(m.id)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>${isLive(m) ? 'Share live link' : 'Share match link'}</button>`;
-  return `<button class="back" type="button" data-home>All matches</button>${offBox}${banner}${shareOne || calOne || sumBtn ? `<div class="mv-icons">${shareOne}${calOne}${sumBtn}</div>` : ''}${wxBox}
-    ${coachPanel(m)}
+  const icons = shareOne || calOne || sumBtn ? `<div class="mv-icons">${shareOne}${calOne}${sumBtn}</div>` : '', scoring = COACH && !DATA.demo && ['1H', 'HT', '2H'].includes(m.status);
+  return `<button class="back" type="button" data-home>All matches</button>${offBox}${banner}${scoring ? '<i class="scoring-on" hidden></i>' : icons}${wxBox}
+    ${coachPanel(m)}${scoring ? icons : ''}
     ${m.venue && m.status === 'pre' ? `<div class="box"><h3>Venue</h3><div>${esc(m.venue)}</div></div>` : ''}
     ${kicks.length ? `<div class="box"><h3>Goal kicking</h3>${kicks.join('')}</div>` : ''}
     ${evs.some(e => e.k === 'note' && e.p) ? `<div class="box commfeed"><h3><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>Live commentary</h3>
