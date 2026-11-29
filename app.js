@@ -1738,7 +1738,11 @@ function coachPanel(m){
   if (m.status === '1H') clock = b('ht', 'Half time', 'primary');
   if (m.status === 'HT') clock = b('2h', 'Start 2nd half', 'primary');
   if (m.status === '2H') clock = b('ft', 'Full time', 'primary');
-  if (m.status === '1H' || m.status === '2H') clock += b('pause', m.clock && m.clock.running ? 'Pause clock' : 'Restart clock') + b('minus', '−1 min', 'ghost') + b('plus', '+1 min', 'ghost');
+  /* while a half is being played the clock controls are ONE line (29 November 2026): the next stage, a pause/restart button that is
+     just the familiar icon, and the minute nudges. They used to wrap onto two lines under a heading. */
+  const running = !!(m.clock && m.clock.running), ic = running ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z" fill="currentColor"/></svg>';
+  if (m.status === '1H' || m.status === '2H') clock += `<button type="button" class="btn ck-ic${running ? '' : ' paused'}" data-act="pause" aria-label="${running ? 'Pause the clock' : 'Restart the clock'}" title="${running ? 'Pause the clock' : 'Restart the clock'}">${ic}</button>`
+    + `<button type="button" class="btn ghost ck-n" data-act="minus" aria-label="Take a minute off the clock" title="Take a minute off the clock">−1<small>min</small></button><button type="button" class="btn ghost ck-n" data-act="plus" aria-label="Add a minute to the clock" title="Add a minute to the clock">+1<small>min</small></button>`;
   if (m.status === 'FT') clock = b('reopen', 'Reopen match');
   const pad = ['H', 'A'].map(s => `<div class="col"><div class="side-h">${crest(s === 'H' ? m.home : m.away)}<span>${esc(dn(s === 'H' ? m.home : m.away))}</span></div>${['try','con','pen','dg','pt','yc','rc'].map(k => `<button type="button" class="btn ${PTS[k] ? 'pts' : 'card'} ${k}" data-ev="${k}" data-side="${s}" ${m.status === 'pre' || m.status === 'FT' ? 'disabled' : ''}><span>${EVK[k][0]}</span><small>${PTS[k] ? '+' + PTS[k] : '■'}</small></button>`).join('')}</div>`).join('');
   const notes0 = usOf(m) ? oppNoteBox(m) : '', opp = usOf(m) === 'H' ? m.away : m.home, live = ['1H', 'HT', '2H'].includes(m.status);
@@ -1748,7 +1752,7 @@ function coachPanel(m){
   if (m.status === 'pre' && !m.off) clock = b('ko', 'Kick off', 'primary ko-big');
   // a match that has already happened without live scoring: type the final score and mark it played
   if (m.status === 'pre' && kot(m) && kot(m) < now0()) clock += b('setscore', '✓ Mark as played and add the score', m.off ? 'primary' : '');
-  return `${m.status !== 'FT' ? `<div class="box coach${m.status === 'pre' ? ' ko-box' : ''}"><h3>Match clock</h3><div class="ctrl">${clock}</div>${m.status === 'pre' && !m.off ? '<p class="hint">The scoring buttons appear when you press Kick off.</p>' : ''}</div>` : ''}
+  return `${m.status !== 'FT' ? `<div class="box coach${m.status === 'pre' ? ' ko-box' : ''}${m.status === '1H' || m.status === '2H' ? ' ckline' : ''}"><h3>Match clock</h3><div class="ctrl">${clock}</div>${m.status === 'pre' && !m.off ? '<p class="hint">The scoring buttons appear when you press Kick off.</p>' : ''}</div>` : ''}
     ${live ? `<div class="box coach"><h3>Score</h3><div class="pad">${pad}</div></div>
     <div class="box coach"><h3>Commentary</h3><form class="inline" id="noteForm"><input class="input" id="noteIn" maxlength="140" placeholder="Big turnover at the breakdown" aria-label="Commentary line"><button class="btn" type="submit">Post</button></form></div>` : ''}
     ${m.status === 'FT' && usOf(m) ? afterBox(m) : ''}

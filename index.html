@@ -186,6 +186,12 @@ footer{margin-top:28px;font-size:13px;color:var(--dim);display:flex;flex-wrap:wr
 .btn.small{min-height:34px;padding:4px 10px;font-size:13px}
 .box.coach{border-color:rgba(220,192,138,.35)}
 .box h3{display:flex;align-items:center;gap:8px}
+/* the clock controls during a half: one line, no heading (it is still there for screen readers) */
+.box.coach.ckline{padding:10px}.box.coach.ckline h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.box.coach.ckline .ctrl{flex-wrap:nowrap;gap:8px}.box.coach.ckline .ctrl .btn{min-height:48px;white-space:nowrap}
+.box.coach.ckline .ctrl .btn.primary{flex:1 1 auto;min-width:0;padding-left:12px;padding-right:12px}
+.ck-ic{flex:0 0 52px;width:52px;padding:0;display:inline-grid;place-items:center}.ck-ic.paused{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.ck-n{flex:0 0 auto;padding:0 12px;display:inline-flex;align-items:baseline;gap:3px;font-size:16px}.ck-n small{font-size:10px;letter-spacing:.06em;opacity:.75}
 .box.coach h3::after{content:'Coach';margin-left:auto;font-size:10px;letter-spacing:.12em;color:var(--gold);border:1px solid rgba(220,192,138,.5);border-radius:99px;padding:1px 8px}
 .pad{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pad .col{display:grid;gap:6px;min-width:0;align-content:start}
@@ -859,11 +865,11 @@ details.rg-cd>summary>b{display:grid;gap:3px;position:relative;padding-right:22p
 </style>
 </head>
 <body>
-<script>window.ERGS_VER = '4622fe734c';</script>
-<script src="config.js?v=4622fe734c"></script>
-<script src="crest.js?v=4622fe734c"></script>
-<script src="app.js?v=4622fe734c"></script>
-<script src="icons.js?v=4622fe734c"></script>
-<script type="module" src="fb.js?v=4622fe734c"></script>
+<script>window.ERGS_VER = '693e2debdb';</script>
+<script src="config.js?v=693e2debdb"></script>
+<script src="crest.js?v=693e2debdb"></script>
+<script src="app.js?v=693e2debdb"></script>
+<script src="icons.js?v=693e2debdb"></script>
+<script type="module" src="fb.js?v=693e2debdb"></script>
 </body>
 </html>
