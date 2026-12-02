@@ -1383,7 +1383,19 @@ const kot = m => { const t = Date.parse(m.ko); return isNaN(t) ? 0 : t; };
 const when = (m, long) => { if (!kot(m)) return ''; const d = new Date(kot(m)); const day = d.toLocaleDateString('en-GB', long ? {weekday:'long', day:'numeric', month:'long'} : {weekday:'short', day:'numeric', month:'short'}); return m.koTbc ? day : day + ', ' + d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); };
 function clockText(m){ if (m.status === 'HT') return 'Half time'; if (m.status === 'FT') return 'Full time'; if (m.status === 'pre') return when(m) || 'Not started'; return mm(elapsed(m)) + (m.clock && !m.clock.running ? ' · paused' : ''); }
 const compLine = m => [m.team, m.comp, m.round].filter(Boolean).join(' · ');
-const school = n => { if (OUR_RX.test(n)) return {crest:DATA.crest, color:'#1C2342'}; const S0 = DATA.schools || {}, k = schoolKey(n); const c = canonSchool(n); return S0[k] || S0[n] || Object.values(S0).find(v => v && (schoolKey(v.name) === k || (Array.isArray(v.aliases) && v.aliases.some(a => schoolKey(a) === k)))) || Object.values(S0).find(v => v && v.name && canonSchool(v.name) === c) || null; };
+/* Which saved school a team name belongs to. "Friends", "Friends School Lisburn" and "Friends' School, Lisburn" are one school, so they
+   share one crest (2 December 2026): every saved entry for the same school is gathered, and if the entry under this exact spelling
+   has no crest, the crest (and colour) of another spelling of the same school is used. Before, an empty entry made when a fixture
+   was typed with the long name hid the crest saved under the short one. */
+const SCHOOL_MEMO = {src:null, n:-1, map:new Map()};
+const school = n => { if (OUR_RX.test(n)) return {crest:DATA.crest, color:'#1C2342'}; const S0 = DATA.schools || {}, keys = Object.keys(S0);
+  if (SCHOOL_MEMO.src !== S0 || SCHOOL_MEMO.n !== keys.length){ SCHOOL_MEMO.src = S0; SCHOOL_MEMO.n = keys.length; SCHOOL_MEMO.map = new Map(); }
+  if (SCHOOL_MEMO.map.has(n)) return SCHOOL_MEMO.map.get(n);
+  const k = schoolKey(n), c = canonSchool(n), ck = schoolKey(c);
+  const same = keys.filter(key => { const v = S0[key]; if (!v) return false; return key === k || key === n || schoolKey(v.name) === k || (Array.isArray(v.aliases) && v.aliases.some(a => schoolKey(a) === k)) || schoolKey(canonSchool(v.name || key)) === ck; }).map(key => S0[key]);
+  const first = S0[k] || S0[n] || same[0] || null, art = first && first.crest ? first : same.find(v => v.crest);
+  const out = !first ? null : art && art !== first ? Object.assign({}, first, {crest:art.crest, color:first.color || art.color}) : first;
+  SCHOOL_MEMO.map.set(n, out); return out; };
 function schoolKey(n){ return String(n || '').toLowerCase().replace(/[’'`.]/g, '').replace(/\bgs\b/g, 'grammar school').replace(/\bhs\b/g, 'high school').replace(/\bes\b/g, 'endowed school').replace(/\brs\b/g, 'royal school').replace(/\bcoll\b/g, 'college').replace(/\bacad\b/g, 'academy').replace(/\bsch\b/g, 'school').replace(/\bint\b/g, 'integrated').replace(/\bst\b/g, 'saint').replace(/\b(1st|2nd|3rd|xv|vii|7s|u1\d|medallion|girls|boys|the)\b/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
 const initials = n => { const w = String(n || '?').replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(x => x && !/^(the|of|and|school|college|academy|grammar|high|royal|xv|1st|2nd|u\d+)$/i.test(x)); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase(); };
 function crest(name, cls){ const s = school(name); if (s && s.crest) return `<span class="crest ${cls || ''}"><img alt="" src="${esc(s.crest)}"></span>`; return `<span class="crest ini ${cls || ''}" style="--c:${esc(s && s.color || '#3A4466')}">${esc(initials(name))}</span>`; }
