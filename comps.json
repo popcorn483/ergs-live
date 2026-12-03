@@ -24,20 +24,6 @@
       "venue": "Barban Hill"
      },
      {
-      "date": "2026-12-02",
-      "time": "13:45",
-      "h": "Foyle College",
-      "a": "Banbridge Academy",
-      "venue": "Foyle College"
-     },
-     {
-      "date": "2026-12-02",
-      "time": "14:30",
-      "h": "Down HS",
-      "a": "Friends School",
-      "venue": "Down HS"
-     },
-     {
       "date": "2026-12-09",
       "time": "14:30",
       "h": "Enniskillen Royal GS",
@@ -57,6 +43,28 @@
       "h": "Cambridge House GS",
       "a": "Dalriada School",
       "venue": "Cambridge House GS"
+     },
+     {
+      "date": "2026-12-02",
+      "time": "14:30",
+      "h": "Down HS",
+      "a": "Friends School",
+      "venue": "Down HS",
+      "hs": 17,
+      "as": 14,
+      "ht": 3,
+      "at": 3
+     },
+     {
+      "date": "2026-12-02",
+      "time": "13:45",
+      "h": "Foyle College",
+      "a": "Banbridge Academy",
+      "venue": "Foyle College",
+      "hs": 24,
+      "as": 21,
+      "ht": 4,
+      "at": 3
      },
      {
       "date": "2026-12-01",
@@ -558,7 +566,7 @@
      },
      {
       "date": "2026-12-05",
-      "time": "10:30",
+      "time": "10:15",
       "h": "Antrim Grammar School",
       "a": "Ballyclare High School",
       "venue": "Antrim Grammar School"
@@ -792,6 +800,13 @@
       "venue": "Friends School"
      },
      {
+      "date": "2027-01-09",
+      "time": "10:30",
+      "h": "Regent House School",
+      "a": "Enniskillen Royal GS",
+      "venue": "Regent House School"
+     },
+     {
       "date": "2026-12-01",
       "time": "13:30",
       "h": "Antrim Grammar School",
@@ -933,6 +948,20 @@
     "games": [
      {
       "date": "",
+      "time": "14:30",
+      "h": "Larne GS",
+      "a": "Portadown College",
+      "venue": "Larne GS"
+     },
+     {
+      "date": "2026-12-12",
+      "time": "10:00",
+      "h": "Wellington College",
+      "a": "Belfast High School",
+      "venue": "Wellington College"
+     },
+     {
+      "date": "2026-12-12",
       "time": "10:00",
       "h": "Bangor Academy",
       "a": "Cambridge House GS",
@@ -2700,9 +2729,9 @@
      {
       "date": "2026-09-05",
       "time": "10:30",
-      "h": "Royal Belfast Academical Inst",
-      "a": "TBC",
-      "venue": "Royal Belfast Academical Inst"
+      "h": "Cambridge House GS",
+      "a": "Methodist College",
+      "venue": "Cambridge House GS"
      },
      {
       "date": "2026-09-05",
@@ -2710,13 +2739,6 @@
       "h": "Coleraine Grammar School",
       "a": "Foyle College",
       "venue": "Coleraine Grammar School"
-     },
-     {
-      "date": "2026-09-05",
-      "time": "10:30",
-      "h": "Cambridge House GS",
-      "a": "Methodist College",
-      "venue": "Cambridge House GS"
      },
      {
       "date": "2026-09-05",
@@ -2741,10 +2763,10 @@
      },
      {
       "date": "2026-09-05",
-      "time": "11:00",
-      "h": "Lurgan College",
-      "a": "Portadown College",
-      "venue": "Lurgan College"
+      "time": "10:30",
+      "h": "Royal Belfast Academical Inst",
+      "a": "TBC",
+      "venue": "Royal Belfast Academical Inst"
      },
      {
       "date": "2026-09-05",
@@ -2752,6 +2774,13 @@
       "h": "Dromore HS",
       "a": "Larne GS",
       "venue": "Dromore HS"
+     },
+     {
+      "date": "2026-09-05",
+      "time": "11:00",
+      "h": "Lurgan College",
+      "a": "Portadown College",
+      "venue": "Lurgan College"
      },
      {
       "date": "2026-09-12",
@@ -2763,9 +2792,9 @@
      {
       "date": "2026-09-12",
       "time": "10:30",
-      "h": "Banbridge Academy",
-      "a": "Sullivan Upper School",
-      "venue": "Banbridge Academy"
+      "h": "Wallace High School",
+      "a": "Ballymena Academy",
+      "venue": "Wallace High School"
      },
      {
       "date": "2026-09-12",
@@ -2826,16 +2855,16 @@
      {
       "date": "2026-09-12",
       "time": "10:30",
-      "h": "Wallace High School",
-      "a": "Ballymena Academy",
-      "venue": "Wallace High School"
+      "h": "Antrim Grammar School",
+      "a": "Wellington College",
+      "venue": "Antrim Grammar School"
      },
      {
       "date": "2026-09-12",
       "time": "10:30",
-      "h": "Antrim Grammar School",
-      "a": "Wellington College",
-      "venue": "Antrim Grammar School"
+      "h": "Banbridge Academy",
+      "a": "Sullivan Upper School",
+      "venue": "Banbridge Academy"
      },
      {
       "date": "2026-09-12",
@@ -2854,16 +2883,9 @@
      {
       "date": "2026-09-19",
       "time": "10:30",
-      "h": "Wallace High School",
-      "a": "Methodist College",
-      "venue": "Wallace High School"
-     },
-     {
-      "date": "2026-09-19",
-      "time": "10:30",
-      "h": "Royal School Dungannon",
-      "a": "Sullivan Upper School",
-      "venue": "Royal School Dungannon"
+      "h": "Royal Belfast Academical Inst",
+      "a": "Banbridge Academy",
+      "venue": "Royal Belfast Academical Inst"
      },
      {
       "date": "2026-09-19",
@@ -2875,44 +2897,16 @@
      {
       "date": "2026-09-19",
       "time": "10:30",
-      "h": "Coleraine Grammar School",
-      "a": "Omagh Academy",
-      "venue": "Coleraine Grammar School"
+      "h": "Royal School Dungannon",
+      "a": "Sullivan Upper School",
+      "venue": "Royal School Dungannon"
      },
      {
       "date": "2026-09-19",
       "time": "10:30",
-      "h": "Carrickfergus GS",
-      "a": "Belfast High School",
-      "venue": "Carrickfergus GS"
-     },
-     {
-      "date": "2026-09-19",
-      "time": "10:30",
-      "h": "Enniskillen Royal GS",
-      "a": "Regent House School",
-      "venue": "Mullaghmeen"
-     },
-     {
-      "date": "2026-09-19",
-      "time": "10:30",
-      "h": "Down HS",
-      "a": "Grosvenor GS",
-      "venue": "Down HS"
-     },
-     {
-      "date": "2026-09-19",
-      "time": "10:30",
-      "h": "Larne GS",
-      "a": "Ballyclare High School",
-      "venue": "Larne GS"
-     },
-     {
-      "date": "2026-09-19",
-      "time": "10:30",
-      "h": "Methodist College",
-      "a": "Wallace High School",
-      "venue": "Methodist College"
+      "h": "Wallace High School",
+      "a": "Methodist College",
+      "venue": "Wallace High School"
      },
      {
       "date": "2026-09-19",
@@ -2924,9 +2918,16 @@
      {
       "date": "2026-09-19",
       "time": "10:30",
-      "h": "Royal Belfast Academical Inst",
-      "a": "Banbridge Academy",
-      "venue": "Royal Belfast Academical Inst"
+      "h": "Methodist College",
+      "a": "Wallace High School",
+      "venue": "Methodist College"
+     },
+     {
+      "date": "2026-09-19",
+      "time": "10:30",
+      "h": "Carrickfergus GS",
+      "a": "Belfast High School",
+      "venue": "Carrickfergus GS"
      },
      {
       "date": "2026-09-19",
@@ -2934,6 +2935,34 @@
       "h": "Bangor GS",
       "a": "Portadown College",
       "venue": "Bangor GS"
+     },
+     {
+      "date": "2026-09-19",
+      "time": "10:30",
+      "h": "Coleraine Grammar School",
+      "a": "Omagh Academy",
+      "venue": "Coleraine Grammar School"
+     },
+     {
+      "date": "2026-09-19",
+      "time": "10:30",
+      "h": "Down HS",
+      "a": "Grosvenor GS",
+      "venue": "Down HS"
+     },
+     {
+      "date": "2026-09-19",
+      "time": "10:30",
+      "h": "Enniskillen Royal GS",
+      "a": "Regent House School",
+      "venue": "Mullaghmeen"
+     },
+     {
+      "date": "2026-09-19",
+      "time": "10:30",
+      "h": "Larne GS",
+      "a": "Ballyclare High School",
+      "venue": "Larne GS"
      },
      {
       "date": "2026-09-19",
@@ -2959,6 +2988,13 @@
      {
       "date": "2026-09-26",
       "time": "10:30",
+      "h": "Cambridge House GS",
+      "a": "Dalriada School",
+      "venue": "Cambridge House GS"
+     },
+     {
+      "date": "2026-09-26",
+      "time": "10:30",
       "h": "Campbell College",
       "a": "Wallace High School",
       "venue": "Campbell College"
@@ -2980,37 +3016,9 @@
      {
       "date": "2026-09-26",
       "time": "10:30",
-      "h": "Cambridge House GS",
-      "a": "Dalriada School",
-      "venue": "Cambridge House GS"
-     },
-     {
-      "date": "2026-09-26",
-      "time": "10:30",
-      "h": "Sullivan Upper School",
-      "a": "Bangor GS",
-      "venue": "Sullivan Upper School"
-     },
-     {
-      "date": "2026-09-26",
-      "time": "10:30",
-      "h": "Sullivan Upper School",
-      "a": "Carrickfergus GS",
-      "venue": "Sullivan Upper School"
-     },
-     {
-      "date": "2026-09-26",
-      "time": "10:30",
-      "h": "Ballymena Academy",
-      "a": "Enniskillen Royal GS",
-      "venue": "Ballymena Academy"
-     },
-     {
-      "date": "2026-09-26",
-      "time": "10:30",
-      "h": "Belfast Royal Academy",
-      "a": "Methodist College",
-      "venue": "Belfast Royal Academy"
+      "h": "Regent House School",
+      "a": "Coleraine Grammar School",
+      "venue": "Regent House School"
      },
      {
       "date": "2026-09-26",
@@ -3022,9 +3030,30 @@
      {
       "date": "2026-09-26",
       "time": "10:30",
-      "h": "Regent House School",
-      "a": "Coleraine Grammar School",
-      "venue": "Regent House School"
+      "h": "Sullivan Upper School",
+      "a": "Bangor GS",
+      "venue": "Sullivan Upper School"
+     },
+     {
+      "date": "2026-09-26",
+      "time": "10:30",
+      "h": "Belfast Royal Academy",
+      "a": "Methodist College",
+      "venue": "Belfast Royal Academy"
+     },
+     {
+      "date": "2026-09-26",
+      "time": "10:30",
+      "h": "Ballymena Academy",
+      "a": "Enniskillen Royal GS",
+      "venue": "Ballymena Academy"
+     },
+     {
+      "date": "2026-09-26",
+      "time": "10:30",
+      "h": "Sullivan Upper School",
+      "a": "Carrickfergus GS",
+      "venue": "Sullivan Upper School"
      },
      {
       "date": "2026-10-01",
@@ -3043,6 +3072,34 @@
      {
       "date": "2026-10-03",
       "time": "10:30",
+      "h": "Royal School Dungannon",
+      "a": "Royal School Armagh",
+      "venue": "Royal School Dungannon"
+     },
+     {
+      "date": "2026-10-03",
+      "time": "10:30",
+      "h": "Banbridge Academy",
+      "a": "Enniskillen Royal GS",
+      "venue": "Banbridge Academy"
+     },
+     {
+      "date": "2026-10-03",
+      "time": "10:30",
+      "h": "Bangor GS",
+      "a": "Ballyclare High School",
+      "venue": "Bangor GS"
+     },
+     {
+      "date": "2026-10-03",
+      "time": "10:30",
+      "h": "Carrickfergus GS",
+      "a": "Dromore HS",
+      "venue": "Carrickfergus GS"
+     },
+     {
+      "date": "2026-10-03",
+      "time": "10:30",
       "h": "Down HS",
       "a": "Royal Belfast Academical Inst",
       "venue": "Down HS"
@@ -3057,51 +3114,16 @@
      {
       "date": "2026-10-03",
       "time": "10:30",
-      "h": "Methodist College",
-      "a": "Omagh Academy",
-      "venue": "Methodist College"
-     },
-     {
-      "date": "2026-10-03",
-      "time": "10:30",
-      "h": "Royal School Dungannon",
-      "a": "Royal School Armagh",
-      "venue": "Royal School Dungannon"
-     },
-     {
-      "date": "2026-10-03",
-      "time": "10:30",
-      "h": "Carrickfergus GS",
-      "a": "Dromore HS",
-      "venue": "Carrickfergus GS"
-     },
-     {
-      "date": "2026-10-03",
-      "time": "10:30",
-      "h": "Bangor GS",
-      "a": "Ballyclare High School",
-      "venue": "Bangor GS"
-     },
-     {
-      "date": "2026-10-03",
-      "time": "10:30",
-      "h": "Banbridge Academy",
-      "a": "Enniskillen Royal GS",
-      "venue": "Banbridge Academy"
-     },
-     {
-      "date": "2026-10-03",
-      "time": "10:30",
       "h": "Grosvenor GS",
       "a": "Cambridge House GS",
       "venue": "Grosvenor GS"
      },
      {
-      "date": "2026-10-10",
-      "time": "10:00",
-      "h": "Campbell College",
-      "a": "Friends School",
-      "venue": "Campbell College"
+      "date": "2026-10-03",
+      "time": "10:30",
+      "h": "Methodist College",
+      "a": "Omagh Academy",
+      "venue": "Methodist College"
      },
      {
       "date": "2026-10-10",
@@ -3120,6 +3142,13 @@
      {
       "date": "2026-10-10",
       "time": "10:00",
+      "h": "Campbell College",
+      "a": "Friends School",
+      "venue": "Campbell College"
+     },
+     {
+      "date": "2026-10-10",
+      "time": "10:00",
       "h": "Carrickfergus GS",
       "a": "Friends School",
       "venue": "Campbell College"
@@ -3127,9 +3156,9 @@
      {
       "date": "2026-10-10",
       "time": "10:30",
-      "h": "Wellington College",
+      "h": "Sullivan Upper School",
       "a": "Royal Belfast Academical Inst",
-      "venue": "Wellington College"
+      "venue": "Sullivan Upper School"
      },
      {
       "date": "2026-10-10",
@@ -3155,9 +3184,9 @@
      {
       "date": "2026-10-10",
       "time": "10:30",
-      "h": "Methodist College",
-      "a": "Ballymena Academy",
-      "venue": "Methodist College"
+      "h": "Wellington College",
+      "a": "Royal Belfast Academical Inst",
+      "venue": "Wellington College"
      },
      {
       "date": "2026-10-10",
@@ -3169,9 +3198,30 @@
      {
       "date": "2026-10-10",
       "time": "10:30",
-      "h": "Sullivan Upper School",
-      "a": "Royal Belfast Academical Inst",
-      "venue": "Sullivan Upper School"
+      "h": "Methodist College",
+      "a": "Ballymena Academy",
+      "venue": "Methodist College"
+     },
+     {
+      "date": "2026-10-17",
+      "time": "10:30",
+      "h": "Wellington College",
+      "a": "Campbell College",
+      "venue": "Wellington College"
+     },
+     {
+      "date": "2026-10-17",
+      "time": "10:30",
+      "h": "Royal School Dungannon",
+      "a": "Banbridge Academy",
+      "venue": "Royal School Dungannon"
+     },
+     {
+      "date": "2026-10-17",
+      "time": "10:30",
+      "h": "Grosvenor GS",
+      "a": "Foyle College",
+      "venue": "Grosvenor GS"
      },
      {
       "date": "2026-10-17",
@@ -3186,27 +3236,6 @@
       "h": "Omagh Academy",
       "a": "Larne GS",
       "venue": "Omagh Academy"
-     },
-     {
-      "date": "2026-10-17",
-      "time": "10:30",
-      "h": "Royal School Dungannon",
-      "a": "Banbridge Academy",
-      "venue": "Royal School Dungannon"
-     },
-     {
-      "date": "2026-10-17",
-      "time": "10:30",
-      "h": "Wellington College",
-      "a": "Campbell College",
-      "venue": "Wellington College"
-     },
-     {
-      "date": "2026-10-17",
-      "time": "10:30",
-      "h": "Grosvenor GS",
-      "a": "Foyle College",
-      "venue": "Grosvenor GS"
      },
      {
       "date": "2026-10-20",
@@ -3232,6 +3261,13 @@
      {
       "date": "2026-10-24",
       "time": "10:30",
+      "h": "Coleraine Grammar School",
+      "a": "Campbell College",
+      "venue": "Coleraine Grammar School"
+     },
+     {
+      "date": "2026-10-24",
+      "time": "10:30",
       "h": "Enniskillen Royal GS",
       "a": "Wallace High School",
       "venue": "Mullaghmeen"
@@ -3252,13 +3288,6 @@
      },
      {
       "date": "2026-10-24",
-      "time": "10:30",
-      "h": "Coleraine Grammar School",
-      "a": "Campbell College",
-      "venue": "Coleraine Grammar School"
-     },
-     {
-      "date": "2026-10-24",
       "time": "11:00",
       "h": "Dromore HS",
       "a": "Cambridge House GS",
@@ -3267,16 +3296,16 @@
      {
       "date": "2026-11-07",
       "time": "09:30",
-      "h": "Cambridge House GS",
-      "a": "Belfast High School",
-      "venue": "Cambridge House GS"
+      "h": "Antrim Grammar School",
+      "a": "Limavady GS",
+      "venue": "Antrim Grammar School"
      },
      {
       "date": "2026-11-07",
       "time": "09:30",
-      "h": "Antrim Grammar School",
-      "a": "Limavady GS",
-      "venue": "Antrim Grammar School"
+      "h": "Cambridge House GS",
+      "a": "Belfast High School",
+      "venue": "Cambridge House GS"
      },
      {
       "date": "2026-11-07",
@@ -3323,9 +3352,16 @@
      {
       "date": "2026-11-07",
       "time": "10:30",
-      "h": "Larne GS",
-      "a": "Banbridge Academy",
-      "venue": "Larne GS"
+      "h": "Sullivan Upper School",
+      "a": "TBC",
+      "venue": "Sullivan Upper School"
+     },
+     {
+      "date": "2026-11-07",
+      "time": "10:30",
+      "h": "Wallace High School",
+      "a": "TBC",
+      "venue": "Wallace High School"
      },
      {
       "date": "2026-11-07",
@@ -3337,16 +3373,9 @@
      {
       "date": "2026-11-07",
       "time": "10:30",
-      "h": "Sullivan Upper School",
-      "a": "TBC",
-      "venue": "Sullivan Upper School"
-     },
-     {
-      "date": "2026-11-07",
-      "time": "10:30",
-      "h": "Wallace High School",
-      "a": "TBC",
-      "venue": "Wallace High School"
+      "h": "Larne GS",
+      "a": "Banbridge Academy",
+      "venue": "Larne GS"
      },
      {
       "date": "2026-11-10",
@@ -3386,16 +3415,16 @@
      {
       "date": "2026-11-14",
       "time": "10:30",
-      "h": "Royal School Dungannon",
-      "a": "Enniskillen Royal GS",
-      "venue": "Royal School Dungannon"
+      "h": "Royal Belfast Academical Inst",
+      "a": "Rainey Endowed School",
+      "venue": "Royal Belfast Academical Inst"
      },
      {
       "date": "2026-11-14",
       "time": "10:30",
-      "h": "Royal Belfast Academical Inst",
-      "a": "Rainey Endowed School",
-      "venue": "Royal Belfast Academical Inst"
+      "h": "Royal School Dungannon",
+      "a": "Enniskillen Royal GS",
+      "venue": "Royal School Dungannon"
      },
      {
       "date": "2026-11-14",
@@ -3428,16 +3457,9 @@
      {
       "date": "2026-11-21",
       "time": "10:30",
-      "h": "Royal School Dungannon",
-      "a": "Methodist College",
-      "venue": "Royal School Dungannon"
-     },
-     {
-      "date": "2026-11-21",
-      "time": "10:30",
-      "h": "Royal School Armagh",
-      "a": "Sullivan Upper School",
-      "venue": "Royal School Armagh"
+      "h": "Down HS",
+      "a": "Bangor GS",
+      "venue": "Down HS"
      },
      {
       "date": "2026-11-21",
@@ -3449,9 +3471,16 @@
      {
       "date": "2026-11-21",
       "time": "10:30",
-      "h": "Down HS",
-      "a": "Bangor GS",
-      "venue": "Down HS"
+      "h": "Royal School Armagh",
+      "a": "Sullivan Upper School",
+      "venue": "Royal School Armagh"
+     },
+     {
+      "date": "2026-11-21",
+      "time": "10:30",
+      "h": "Royal School Dungannon",
+      "a": "Methodist College",
+      "venue": "Royal School Dungannon"
      },
      {
       "date": "2026-11-21",
@@ -3484,9 +3513,9 @@
      {
       "date": "2026-11-28",
       "time": "10:30",
-      "h": "Bangor GS",
-      "a": "Larne GS",
-      "venue": "Bangor GS"
+      "h": "Royal Belfast Academical Inst",
+      "a": "TBC",
+      "venue": "Royal Belfast Academical Inst"
      },
      {
       "date": "2026-11-28",
@@ -3494,6 +3523,13 @@
       "h": "Cambridge House GS",
       "a": "Dalriada School",
       "venue": "Cambridge House GS"
+     },
+     {
+      "date": "2026-11-28",
+      "time": "10:30",
+      "h": "Bangor GS",
+      "a": "Larne GS",
+      "venue": "Bangor GS"
      },
      {
       "date": "2026-11-28",
@@ -3531,32 +3567,11 @@
       "venue": "Portadown College"
      },
      {
-      "date": "2026-11-28",
-      "time": "10:30",
-      "h": "Royal Belfast Academical Inst",
-      "a": "TBC",
-      "venue": "Royal Belfast Academical Inst"
-     },
-     {
       "date": "2026-12-05",
       "time": "10:30",
-      "h": "Ballymena Academy",
-      "a": "Wallace High School",
-      "venue": "Ballymena Academy"
-     },
-     {
-      "date": "2026-12-05",
-      "time": "10:30",
-      "h": "Ballyclare High School",
-      "a": "Antrim Grammar School",
-      "venue": "Ballyclare High School"
-     },
-     {
-      "date": "2026-12-05",
-      "time": "10:30",
-      "h": "Royal School Armagh",
-      "a": "Banbridge Academy",
-      "venue": "Royal School Armagh"
+      "h": "Foyle College",
+      "a": "Rainey Endowed School",
+      "venue": "Foyle College"
      },
      {
       "date": "2026-12-05",
@@ -3575,30 +3590,16 @@
      {
       "date": "2026-12-05",
       "time": "10:30",
-      "h": "Belfast Royal Academy",
-      "a": "Sullivan Upper School",
-      "venue": "Belfast Royal Academy"
-     },
-     {
-      "date": "2026-12-05",
-      "time": "10:30",
-      "h": "Foyle College",
-      "a": "Rainey Endowed School",
-      "venue": "Foyle College"
-     },
-     {
-      "date": "2026-12-05",
-      "time": "10:30",
-      "h": "Coleraine Grammar School",
-      "a": "Royal Belfast Academical Inst",
-      "venue": "Coleraine Grammar School"
-     },
-     {
-      "date": "2026-12-05",
-      "time": "10:30",
       "h": "Larne GS",
       "a": "Royal School Dungannon",
       "venue": "Larne GS"
+     },
+     {
+      "date": "2026-12-05",
+      "time": "10:30",
+      "h": "Ballymena Academy",
+      "a": "Wallace High School",
+      "venue": "Ballymena Academy"
      },
      {
       "date": "2026-12-05",
@@ -3617,9 +3618,23 @@
      {
       "date": "2026-12-05",
       "time": "10:30",
-      "h": "Antrim Grammar School",
-      "a": "Ballyclare High School",
-      "venue": "Antrim Grammar School"
+      "h": "Royal School Armagh",
+      "a": "Banbridge Academy",
+      "venue": "Royal School Armagh"
+     },
+     {
+      "date": "2026-12-05",
+      "time": "10:30",
+      "h": "Belfast Royal Academy",
+      "a": "Sullivan Upper School",
+      "venue": "Belfast Royal Academy"
+     },
+     {
+      "date": "2026-12-05",
+      "time": "10:30",
+      "h": "Coleraine Grammar School",
+      "a": "Royal Belfast Academical Inst",
+      "venue": "Coleraine Grammar School"
      },
      {
       "date": "2026-12-05",
@@ -3638,16 +3653,16 @@
      {
       "date": "2026-12-12",
       "time": "10:30",
-      "h": "Belfast Royal Academy",
-      "a": "Royal School Dungannon",
-      "venue": "Belfast Royal Academy"
+      "h": "Wallace High School",
+      "a": "Royal Belfast Academical Inst",
+      "venue": "Wallace High School"
      },
      {
       "date": "2026-12-12",
       "time": "10:30",
-      "h": "Ballymena Academy",
-      "a": "Rainey Endowed School",
-      "venue": "Ballymena Academy"
+      "h": "Limavady GS",
+      "a": "Dalriada School",
+      "venue": "Limavady GS"
      },
      {
       "date": "2026-12-12",
@@ -3659,9 +3674,16 @@
      {
       "date": "2026-12-12",
       "time": "10:30",
-      "h": "Bangor GS",
-      "a": "Foyle College",
-      "venue": "Bangor GS"
+      "h": "Enniskillen Royal GS",
+      "a": "Omagh Academy",
+      "venue": "Mullaghmeen"
+     },
+     {
+      "date": "2026-12-12",
+      "time": "10:30",
+      "h": "Ballymena Academy",
+      "a": "Rainey Endowed School",
+      "venue": "Ballymena Academy"
      },
      {
       "date": "2026-12-12",
@@ -3673,23 +3695,16 @@
      {
       "date": "2026-12-12",
       "time": "10:30",
-      "h": "Wallace High School",
-      "a": "Royal Belfast Academical Inst",
-      "venue": "Wallace High School"
+      "h": "Bangor GS",
+      "a": "Foyle College",
+      "venue": "Bangor GS"
      },
      {
       "date": "2026-12-12",
       "time": "10:30",
-      "h": "Enniskillen Royal GS",
-      "a": "Omagh Academy",
-      "venue": "Mullaghmeen"
-     },
-     {
-      "date": "2026-12-12",
-      "time": "10:30",
-      "h": "Limavady GS",
-      "a": "Dalriada School",
-      "venue": "Limavady GS"
+      "h": "Belfast Royal Academy",
+      "a": "Royal School Dungannon",
+      "venue": "Belfast Royal Academy"
      },
      {
       "date": "2026-12-12",
@@ -3701,9 +3716,9 @@
      {
       "date": "2026-12-19",
       "time": "10:30",
-      "h": "Rainey Endowed School",
-      "a": "Sullivan Upper School",
-      "venue": "Rainey Endowed School"
+      "h": "Belfast High School",
+      "a": "Limavady GS",
+      "venue": "Belfast High School"
      },
      {
       "date": "2026-12-19",
@@ -3715,9 +3730,9 @@
      {
       "date": "2026-12-19",
       "time": "10:30",
-      "h": "Belfast High School",
-      "a": "Limavady GS",
-      "venue": "Belfast High School"
+      "h": "Rainey Endowed School",
+      "a": "Sullivan Upper School",
+      "venue": "Rainey Endowed School"
      },
      {
       "date": "2027-01-02",
@@ -3764,9 +3779,9 @@
      {
       "date": "2027-01-09",
       "time": "10:30",
-      "h": "Portadown College",
-      "a": "Foyle College",
-      "venue": "Portadown College"
+      "h": "Methodist College",
+      "a": "Coleraine Grammar School",
+      "venue": "Methodist College"
      },
      {
       "date": "2027-01-09",
@@ -3778,16 +3793,9 @@
      {
       "date": "2027-01-09",
       "time": "10:30",
-      "h": "Methodist College",
-      "a": "Coleraine Grammar School",
-      "venue": "Methodist College"
-     },
-     {
-      "date": "2027-01-09",
-      "time": "10:30",
-      "h": "Foyle College",
-      "a": "Royal School Dungannon",
-      "venue": "Foyle College"
+      "h": "Portadown College",
+      "a": "Foyle College",
+      "venue": "Portadown College"
      },
      {
       "date": "2027-01-09",
@@ -3806,20 +3814,6 @@
      {
       "date": "2027-01-09",
       "time": "10:30",
-      "h": "Belfast High School",
-      "a": "Grosvenor GS",
-      "venue": "Belfast High School"
-     },
-     {
-      "date": "2027-01-09",
-      "time": "10:30",
-      "h": "Carrickfergus GS",
-      "a": "Regent House School",
-      "venue": "Carrickfergus GS"
-     },
-     {
-      "date": "2027-01-09",
-      "time": "10:30",
       "h": "Ballymena Academy",
       "a": "Sullivan Upper School",
       "venue": "Ballymena Academy"
@@ -3834,6 +3828,13 @@
      {
       "date": "2027-01-09",
       "time": "10:30",
+      "h": "Bangor GS",
+      "a": "Cambridge House GS",
+      "venue": "Bangor GS"
+     },
+     {
+      "date": "2027-01-09",
+      "time": "10:30",
       "h": "Banbridge Academy",
       "a": "Down HS",
       "venue": "Banbridge Academy"
@@ -3841,9 +3842,23 @@
      {
       "date": "2027-01-09",
       "time": "10:30",
-      "h": "Bangor GS",
-      "a": "Cambridge House GS",
-      "venue": "Bangor GS"
+      "h": "Belfast High School",
+      "a": "Grosvenor GS",
+      "venue": "Belfast High School"
+     },
+     {
+      "date": "2027-01-09",
+      "time": "10:30",
+      "h": "Carrickfergus GS",
+      "a": "Regent House School",
+      "venue": "Carrickfergus GS"
+     },
+     {
+      "date": "2027-01-09",
+      "time": "10:30",
+      "h": "Foyle College",
+      "a": "Royal School Dungannon",
+      "venue": "Foyle College"
      },
      {
       "date": "2027-01-09",
@@ -3851,6 +3866,20 @@
       "h": "Dromore HS",
       "a": "Lurgan College",
       "venue": "Dromore HS"
+     },
+     {
+      "date": "2027-01-16",
+      "time": "10:30",
+      "h": "Rainey Endowed School",
+      "a": "Coleraine Grammar School",
+      "venue": "Rainey Endowed School"
+     },
+     {
+      "date": "2027-01-16",
+      "time": "10:30",
+      "h": "Limavady GS",
+      "a": "Royal School Dungannon",
+      "venue": "Limavady GS"
      },
      {
       "date": "2027-01-16",
@@ -3865,20 +3894,6 @@
       "h": "Carrickfergus GS",
       "a": "Grosvenor GS",
       "venue": "Carrickfergus GS"
-     },
-     {
-      "date": "2027-01-16",
-      "time": "10:30",
-      "h": "Limavady GS",
-      "a": "Royal School Dungannon",
-      "venue": "Limavady GS"
-     },
-     {
-      "date": "2027-01-16",
-      "time": "10:30",
-      "h": "Rainey Endowed School",
-      "a": "Coleraine Grammar School",
-      "venue": "Rainey Endowed School"
      },
      {
       "date": "2027-01-16",
@@ -3932,16 +3947,16 @@
      {
       "date": "2027-01-30",
       "time": "10:30",
-      "h": "Foyle College",
-      "a": "Enniskillen Royal GS",
-      "venue": "Foyle College"
+      "h": "Omagh Academy",
+      "a": "Dromore HS",
+      "venue": "Omagh Academy"
      },
      {
       "date": "2027-01-30",
       "time": "10:30",
-      "h": "Cambridge House GS",
-      "a": "Larne GS",
-      "venue": "Cambridge House GS"
+      "h": "Foyle College",
+      "a": "Enniskillen Royal GS",
+      "venue": "Foyle College"
      },
      {
       "date": "2027-01-30",
@@ -3953,9 +3968,9 @@
      {
       "date": "2027-01-30",
       "time": "10:30",
-      "h": "Omagh Academy",
-      "a": "Dromore HS",
-      "venue": "Omagh Academy"
+      "h": "Cambridge House GS",
+      "a": "Larne GS",
+      "venue": "Cambridge House GS"
      },
      {
       "date": "2027-01-30",
@@ -4324,5 +4339,5 @@
    }
   ]
  },
- "updated": "2026-12-02T05:57:15.532Z"
+ "updated": "2026-12-03T07:55:57.018Z"
 }
