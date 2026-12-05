@@ -2203,12 +2203,12 @@ function editEv(m, id){
    away side's to the right, under each team's crest. An entry is just the player and what happened; the running score sits under
    the minute after each score. No boxes, badges, team names or buttons on the rows. A coach taps an entry to change or remove
    it. Commentary lines are in the Commentary box above, so here they are shown only to the coach (to be able to change them). */
-/* Two ways to read it (5 December 2026). SUMMARY, the default, is a results card: TRIES, CONVERSIONS, PENALTIES, DROP GOALS and
-   BOOKINGS, each a short list of players with their minutes ("M Mannix 8′ 13′"), home on the left and away on the right, with the
-   half-time score on top once half time has been blown. Misses and commentary are left to FULL, which is every entry on its own
+/* Two ways to read it (5 December 2026). SUMMARY, the default, keeps Full's spine but groups the match by kind: Tries, Conversions,
+   Penalties, Drop goals and Cards, each with the app's own picture on the spine, home players to its left and away to its right, every
+   player once with their minutes as small pills. The half-time score sits between the two crests once half time has been blown. Misses and commentary are left to FULL, which is every entry on its own
    line. The choice is remembered on the device. */
 const tlMode = () => { try { return localStorage.getItem('ergs.tlMode') === 'full' ? 'full' : 'short'; } catch(e){ return 'short'; } };
-const TL_SECS = [['Tries', e => e.k === 'try' || e.k === 'pt'], ['Conversions', e => e.k === 'con'], ['Penalties', e => e.k === 'pen'], ['Drop goals', e => e.k === 'dg'], ['Bookings', e => e.k === 'yc' || e.k === 'rc']];
+const TL_SECS = [['Tries', e => e.k === 'try' || e.k === 'pt', 'try'], ['Conversions', e => e.k === 'con', 'con'], ['Penalties', e => e.k === 'pen', 'pen'], ['Drop goals', e => e.k === 'dg', 'dg'], ['Cards', e => e.k === 'yc' || e.k === 'rc', 'yc']];
 function tlSum(m, evs, canX){
   const real = e => e.k === 'pt' ? 'Penalty try' : e.p && e.p !== OPP_PLAYER ? e.p.trim() : '';
   const shown = evs.filter(e => e.k !== 'note' && !e.miss && e.s);
@@ -2220,11 +2220,12 @@ function tlSum(m, evs, canX){
     return canX ? `<button type="button" class="ts-m" data-edev="${esc(e.id)}" aria-label="Change or remove: ${esc(label(e))}, ${e.m} minutes">${t}</button>` : `<span class="ts-m"${card ? ` aria-label="${EVK[e.k][0]}, ${e.m} minutes"` : ''}>${t}</span>`; };
   const col = (list, side) => { const g = new Map(); list.filter(e => e.s === side).forEach(e => { const n = nm(e); g.has(n) || g.set(n, []); g.get(n).push(e); });
     return `<div class="ts-col ${side === 'A' ? 'a' : 'h'}">${[...g].map(([n, es]) => `<div class="ts-l">${n ? `<b>${esc(n)}</b>` : ''}<span class="ts-ms">${es.map(min).join('')}</span></div>`).join('')}</div>`; };
-  const secs = TL_SECS.map(([t, f]) => [t, shown.filter(f)]).filter(x => x[1].length).map(([t, list]) => `<section class="ts-sec" data-sec="${t}"><h4 class="ts-h"><span>${t}</span></h4><div class="ts-g">${col(list, 'H')}${col(list, 'A')}</div></section>`).join('');
+  // our own look: the same spine as Full. Home to the left of it, away to the right, and on the spine the app's picture for that kind of score
+  const secs = TL_SECS.map(([t, f, ic]) => [t, shown.filter(f), ic]).filter(x => x[1].length).map(([t, list, ic]) => `<section class="ts-sec k-${ic}" data-sec="${t}">${col(list, 'H')}<h4 class="ts-h"><i aria-hidden="true">${evIcon(ic)}</i><span>${t}</span></h4>${col(list, 'A')}</section>`).join('');
   // the score at half time: everything in the first half's minutes, plus anything entered before half time was blown
   let ht = '';
-  if (m.htTs && m.status !== '1H'){ const t = [0, 0], half = +m.half || 35; evs.forEach(e => { if (e.m <= half || e.ts <= m.htTs){ if (e.s === 'H') t[0] += ptsOf(e); if (e.s === 'A') t[1] += ptsOf(e); } }); ht = `<p class="ts-ht"><span>Half time</span><b>${t[0]} – ${t[1]}</b></p>`; }
-  return {html:ht + secs, any:!!secs};
+  if (m.htTs && m.status !== '1H'){ const t = [0, 0], half = +m.half || 35; evs.forEach(e => { if (e.m <= half || e.ts <= m.htTs){ if (e.s === 'H') t[0] += ptsOf(e); if (e.s === 'A') t[1] += ptsOf(e); } }); ht = `<span class="ts-ht"><span>Half time</span><b>${t[0]} – ${t[1]}</b></span>`; }
+  return {html:secs, ht, any:!!secs};
 }
 function tlBox(m, evs, run, canX){
   const mode = tlMode(), kind = e => EVK[e.k][0] + (e.miss ? ' missed' : ''), real = e => e.p && e.p !== OPP_PLAYER ? e.p : '';   // the stand-in name for the other side's players adds nothing here
@@ -2237,11 +2238,11 @@ function tlBox(m, evs, run, canX){
     const ev = `<span class="tl-ev ${side}"><b>${esc(who || kind(e))}</b>${who ? `<small>${esc(kind(e))}</small>` : ''}</span>`;
     return `<li class="s${e.s} ${e.k}${e.miss ? ' miss' : ''}">${tap(e, 'tl-row', side === 'a' ? blank + mid + ev : ev + mid + blank)}</li>`; };
   const sw = `<span class="tl-sw" role="group" aria-label="How much of the timeline to show"><button type="button" data-tlmode="short" aria-pressed="${mode === 'short'}">Summary</button><button type="button" data-tlmode="full" aria-pressed="${mode === 'full'}">Full</button></span>`;
-  const head = `<div class="tl-head"><span class="h">${crest(m.home)}<b>${esc(dn(m.home))}</b></span><span class="a"><b>${esc(dn(m.away))}</b>${crest(m.away)}</span></div>`;
+  const head = mid => `<div class="tl-head"><span class="h">${crest(m.home)}<b>${esc(dn(m.home))}</b></span>${mid || ''}<span class="a"><b>${esc(dn(m.away))}</b>${crest(m.away)}</span></div>`;
   const none = t => `<p style="margin:0;color:var(--mute)">${t}</p>`, empty = m.status === 'pre' ? 'The timeline fills in once the match kicks off.' : 'Final score only.';
   let body;
-  if (mode === 'short'){ const s = tlSum(m, evs, canX); body = s.any ? `${head}<div class="ts">${s.html}</div>${canX ? '<p class="tl-hint">Tap a minute to change or remove it.</p>' : ''}` : none(evs.length ? 'No scores or cards yet.' : empty); }
-  else body = rows.length ? `${head}<ul class="tl">${rows.map(row).join('')}</ul>${canX ? '<p class="tl-hint">Tap an entry to change or remove it.</p>' : ''}` : none(empty);
+  if (mode === 'short'){ const s = tlSum(m, evs, canX); body = s.any ? `${head(s.ht || '<span class="ts-ht"></span>')}<div class="ts">${s.html}</div>${canX ? '<p class="tl-hint">Tap a minute to change or remove it.</p>' : ''}` : none(evs.length ? 'No scores or cards yet.' : empty); }
+  else body = rows.length ? `${head()}<ul class="tl">${rows.map(row).join('')}</ul>${canX ? '<p class="tl-hint">Tap an entry to change or remove it.</p>' : ''}` : none(empty);
   return `<div class="box tlbox ${mode}"><h3>Match timeline${evs.length ? sw : ''}</h3>${body}</div>`;
 }
 /* match details */
