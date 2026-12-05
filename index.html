@@ -153,12 +153,20 @@ button.tl-row:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 .tl-sw{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;font-size:11px;letter-spacing:.08em}
 .tl-sw button{min-height:30px;padding:0 12px;border:0;background:none;color:var(--mute);font:inherit;font-weight:700;text-transform:uppercase;cursor:pointer}
 .tl-sw button[aria-pressed="true"]{background:var(--raise);color:var(--chalk,#fff)}
-.tl-ev.grp{gap:1px}.tl-tap{display:flex;flex-direction:column;gap:1px;max-width:100%;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1.2}
-.tl-ev.h .tl-tap{align-items:flex-end;text-align:right}.tl-ev.a .tl-tap{align-items:flex-start;text-align:left}
-button.tl-tap{cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent}button.tl-tap:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-button.tl-tap:hover b,button.tl-tap.con:hover small{text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
-.tl li.grp .tl-tap.con small{color:var(--chalk,#fff);opacity:.82;letter-spacing:.06em}.tl li.grp .tl-tap.con.miss small{color:var(--mute);opacity:1}
-button.tl-tap.con{min-height:20px;justify-content:center}.tl li.grp .tl-tap.con small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlbox.short .tl-head{border-bottom:0;padding-bottom:4px}.tlbox.short .tl-head .h{justify-content:flex-start}.tlbox.short .tl-head .a{justify-content:flex-end}
+.ts{display:grid;gap:14px;padding-top:6px}
+.ts-ht{margin:0;display:flex;justify-content:center;align-items:baseline;gap:10px;padding:8px 12px;border:1px solid var(--rule);border-radius:10px;font-family:var(--f-cond);font-weight:700;text-transform:uppercase}
+.ts-ht span{font-size:12px;letter-spacing:.16em;color:var(--mute)}.ts-ht b{font-size:19px;font-variant-numeric:tabular-nums}
+.ts-h{margin:0 0 6px;display:flex;align-items:center;gap:12px;font-family:var(--f-cond);font-weight:700;font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.ts-h::before,.ts-h::after{content:"";flex:1;border-top:1px dashed var(--rule)}
+.ts-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ts-col{display:grid;gap:5px;align-content:start;min-width:0}
+.ts-l{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;font-size:16px;line-height:1.3;min-width:0}.ts-col.a .ts-l{justify-content:flex-end;text-align:right}
+.ts-l b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.ts-ms{display:inline-flex;flex-wrap:wrap;gap:0 7px}.ts-col.a .ts-ms{justify-content:flex-end}
+.ts-m{display:inline-flex;align-items:center;gap:4px;margin:0;padding:0;border:0;background:none;font:inherit;font-variant-numeric:tabular-nums;color:var(--gold)}
+button.ts-m{min-height:30px;min-width:30px;justify-content:center;cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent;text-decoration:underline dotted var(--dim);text-underline-offset:4px}
+.ts-c{display:inline-block;width:9px;height:13px;border-radius:2px;background:#F3C443}.ts-c.rc{background:#E5483B}
 .veo{justify-self:start;display:inline-flex;align-items:center;gap:8px;font-family:var(--f-cond);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-ink);background:var(--gold);text-decoration:none;border-radius:8px;padding:8px 14px}
 footer{margin-top:28px;font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
 /* score animation */
@@ -908,11 +916,11 @@ details.rg-cd>summary>b{display:grid;gap:3px;position:relative;padding-right:22p
 </style>
 </head>
 <body>
-<script>window.ERGS_VER = '32625acccf';</script>
-<script src="config.js?v=32625acccf"></script>
-<script src="crest.js?v=32625acccf"></script>
-<script src="app.js?v=32625acccf"></script>
-<script src="icons.js?v=32625acccf"></script>
-<script type="module" src="fb.js?v=32625acccf"></script>
+<script>window.ERGS_VER = 'c52091bbd7';</script>
+<script src="config.js?v=c52091bbd7"></script>
+<script src="crest.js?v=c52091bbd7"></script>
+<script src="app.js?v=c52091bbd7"></script>
+<script src="icons.js?v=c52091bbd7"></script>
+<script type="module" src="fb.js?v=c52091bbd7"></script>
 </body>
 </html>

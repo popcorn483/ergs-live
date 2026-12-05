@@ -2203,31 +2203,46 @@ function editEv(m, id){
    away side's to the right, under each team's crest. An entry is just the player and what happened; the running score sits under
    the minute after each score. No boxes, badges, team names or buttons on the rows. A coach taps an entry to change or remove
    it. Commentary lines are in the Commentary box above, so here they are shown only to the coach (to be able to change them). */
-/* Two ways to read it (5 December 2026). SUMMARY, the default, links a try to its conversion: one entry with the try scorer, and
-   under it who converted (or that it was missed), at the try's minute, with the score after both. FULL is every entry on its own
+/* Two ways to read it (5 December 2026). SUMMARY, the default, is a results card: TRIES, CONVERSIONS, PENALTIES, DROP GOALS and
+   BOOKINGS, each a short list of players with their minutes ("M Mannix 8′ 13′"), home on the left and away on the right, with the
+   half-time score on top once half time has been blown. Misses and commentary are left to FULL, which is every entry on its own
    line. The choice is remembered on the device. */
 const tlMode = () => { try { return localStorage.getItem('ergs.tlMode') === 'full' ? 'full' : 'short'; } catch(e){ return 'short'; } };
+const TL_SECS = [['Tries', e => e.k === 'try' || e.k === 'pt'], ['Conversions', e => e.k === 'con'], ['Penalties', e => e.k === 'pen'], ['Drop goals', e => e.k === 'dg'], ['Bookings', e => e.k === 'yc' || e.k === 'rc']];
+function tlSum(m, evs, canX){
+  const real = e => e.k === 'pt' ? 'Penalty try' : e.p && e.p !== OPP_PLAYER ? e.p.trim() : '';
+  const shown = evs.filter(e => e.k !== 'note' && !e.miss && e.s);
+  // "Max Mannix" reads as "M Mannix", unless two players in this match would then look the same
+  const sh = n => { const w = n.split(/\s+/); return w.length > 1 ? w[0][0].toUpperCase() + ' ' + w.slice(1).join(' ') : n; };
+  const names = [...new Set(shown.filter(e => e.k !== 'pt').map(real).filter(Boolean))], clash = new Set(names.filter(n => names.some(o => o !== n && sh(o) === sh(n))));
+  const nm = e => { const n = real(e); return e.k === 'pt' || !n || clash.has(n) ? n : sh(n); };
+  const min = e => { const card = e.k === 'yc' || e.k === 'rc' ? `<i class="ts-c ${e.k}" aria-hidden="true"></i>` : '', t = `${card}${e.m}′`;
+    return canX ? `<button type="button" class="ts-m" data-edev="${esc(e.id)}" aria-label="Change or remove: ${esc(label(e))}, ${e.m} minutes">${t}</button>` : `<span class="ts-m"${card ? ` aria-label="${EVK[e.k][0]}, ${e.m} minutes"` : ''}>${t}</span>`; };
+  const col = (list, side) => { const g = new Map(); list.filter(e => e.s === side).forEach(e => { const n = nm(e); g.has(n) || g.set(n, []); g.get(n).push(e); });
+    return `<div class="ts-col ${side === 'A' ? 'a' : 'h'}">${[...g].map(([n, es]) => `<div class="ts-l">${n ? `<b>${esc(n)}</b>` : ''}<span class="ts-ms">${es.map(min).join('')}</span></div>`).join('')}</div>`; };
+  const secs = TL_SECS.map(([t, f]) => [t, shown.filter(f)]).filter(x => x[1].length).map(([t, list]) => `<section class="ts-sec" data-sec="${t}"><h4 class="ts-h"><span>${t}</span></h4><div class="ts-g">${col(list, 'H')}${col(list, 'A')}</div></section>`).join('');
+  // the score at half time: everything in the first half's minutes, plus anything entered before half time was blown
+  let ht = '';
+  if (m.htTs && m.status !== '1H'){ const t = [0, 0], half = +m.half || 35; evs.forEach(e => { if (e.m <= half || e.ts <= m.htTs){ if (e.s === 'H') t[0] += ptsOf(e); if (e.s === 'A') t[1] += ptsOf(e); } }); ht = `<p class="ts-ht"><span>Half time</span><b>${t[0]} – ${t[1]}</b></p>`; }
+  return {html:ht + secs, any:!!secs};
+}
 function tlBox(m, evs, run, canX){
   const mode = tlMode(), kind = e => EVK[e.k][0] + (e.miss ? ' missed' : ''), real = e => e.p && e.p !== OPP_PLAYER ? e.p : '';   // the stand-in name for the other side's players adds nothing here
   const tap = (e, cls, inner) => canX ? `<button type="button" class="${cls}" data-edev="${esc(e.id)}" aria-label="Change or remove: ${esc(label(e))}, ${e.m} minutes">${inner}</button>` : `<span class="${cls}">${inner}</span>`;
-  // SUMMARY: pair each try with the conversion that followed it for the same side
-  const conOf = new Map(), paired = new Set(), wait = {};
-  if (mode === 'short') evs.forEach(e => { if (e.k === 'try') wait[e.s] = e; else if (e.k === 'pt') wait[e.s] = null; else if (e.k === 'con' && wait[e.s]){ conOf.set(wait[e.s], e); paired.add(e); wait[e.s] = null; } });
-  const rows = evs.filter(e => !paired.has(e) && (e.k !== 'note' || (canX && mode === 'full'))).slice().reverse();
+  const rows = evs.filter(e => e.k !== 'note' || canX).slice().reverse();
   const row = e => {
     if (e.k === 'note') return `<li class="note">${tap(e, 'tl-row', `<span class="tl-mid"><span class="mn">${e.m}′</span></span><span class="tl-note">${esc(e.p || '')}</span>`)}</li>`;
-    const side = e.s === 'A' ? 'a' : 'h', blank = `<span class="tl-ev ${side === 'a' ? 'h' : 'a'}"></span>`, c = conOf.get(e), last = c && !c.miss ? c : e, who = real(e);
-    const mid = `<span class="tl-mid"><span class="mn">${e.m}′</span>${ptsOf(last) ? `<span class="run">${run.get(last)}</span>` : ''}</span>`;
-    if (mode === 'short' && e.k === 'try'){   // the try, and its conversion on the line under it
-      const kicker = c ? real(c) : '', conTxt = !c ? '' : c.miss ? 'Con missed' : kicker && kicker !== who ? `Con ✓ ${kicker}` : 'Con ✓';   // short, so the pair stays on two lines
-      const ev = `<span class="tl-ev ${side} grp">${tap(e, 'tl-tap', `<b>${esc(who || 'Try')}</b>${who ? '<small>Try</small>' : ''}`)}${c ? tap(c, `tl-tap con${c.miss ? ' miss' : ''}`, `<small>${esc(conTxt)}</small>`) : ''}</span>`;
-      return `<li class="s${e.s} try grp${c ? (c.miss ? ' conmiss' : ' conok') : ''}"><div class="tl-row">${side === 'a' ? blank + mid + ev : ev + mid + blank}</div></li>`; }
+    const side = e.s === 'A' ? 'a' : 'h', blank = `<span class="tl-ev ${side === 'a' ? 'h' : 'a'}"></span>`, who = real(e);
+    const mid = `<span class="tl-mid"><span class="mn">${e.m}′</span>${ptsOf(e) ? `<span class="run">${run.get(e)}</span>` : ''}</span>`;
     const ev = `<span class="tl-ev ${side}"><b>${esc(who || kind(e))}</b>${who ? `<small>${esc(kind(e))}</small>` : ''}</span>`;
     return `<li class="s${e.s} ${e.k}${e.miss ? ' miss' : ''}">${tap(e, 'tl-row', side === 'a' ? blank + mid + ev : ev + mid + blank)}</li>`; };
   const sw = `<span class="tl-sw" role="group" aria-label="How much of the timeline to show"><button type="button" data-tlmode="short" aria-pressed="${mode === 'short'}">Summary</button><button type="button" data-tlmode="full" aria-pressed="${mode === 'full'}">Full</button></span>`;
-  return `<div class="box tlbox ${mode}"><h3>Match timeline${evs.length ? sw : ''}</h3>${rows.length ? `<div class="tl-head"><span class="h">${crest(m.home)}<b>${esc(dn(m.home))}</b></span><span class="a"><b>${esc(dn(m.away))}</b>${crest(m.away)}</span></div>
-      <ul class="tl">${rows.map(row).join('')}</ul>${canX ? '<p class="tl-hint">Tap an entry to change or remove it.</p>' : ''}`
-    : `<p style="margin:0;color:var(--mute)">${evs.length ? 'Nothing to show in the summary yet.' : m.status === 'pre' ? 'The timeline fills in once the match kicks off.' : 'Final score only.'}</p>`}</div>`;
+  const head = `<div class="tl-head"><span class="h">${crest(m.home)}<b>${esc(dn(m.home))}</b></span><span class="a"><b>${esc(dn(m.away))}</b>${crest(m.away)}</span></div>`;
+  const none = t => `<p style="margin:0;color:var(--mute)">${t}</p>`, empty = m.status === 'pre' ? 'The timeline fills in once the match kicks off.' : 'Final score only.';
+  let body;
+  if (mode === 'short'){ const s = tlSum(m, evs, canX); body = s.any ? `${head}<div class="ts">${s.html}</div>${canX ? '<p class="tl-hint">Tap a minute to change or remove it.</p>' : ''}` : none(evs.length ? 'No scores or cards yet.' : empty); }
+  else body = rows.length ? `${head}<ul class="tl">${rows.map(row).join('')}</ul>${canX ? '<p class="tl-hint">Tap an entry to change or remove it.</p>' : ''}` : none(empty);
+  return `<div class="box tlbox ${mode}"><h3>Match timeline${evs.length ? sw : ''}</h3>${body}</div>`;
 }
 /* match details */
 const COMPS = ['Ulster Schools’ Cup','Ulster Schools’ Bowl','Ulster Schools’ Shield','Ulster Schools’ Plate','Medallion Shield','Medallion Plate','Medallion Bowl','Subsidiary Cup','Ulster Schools’ Girls’ Cup','Friendly'];
@@ -2372,7 +2387,7 @@ function act(a, m){
     case 'offedit': return offDialog(m);
     case 'reinstate': return ask('Match back on?', 'The postponed or cancelled notice comes off for everyone.', 'Back on', () => upd(x => { delete x.off; delete x.offWhy; delete x.offAt; }));
     case 'ko': if (m.off){ toast('This match is marked ' + m.off + '. Press Match back on first.'); return; } { const r = upd(x => { x.status = '1H'; x.clock = {base:0, since:now, running:true}; }); setTimeout(() => toast('Kicked off. Press Share live link to send supporters straight to this match.'), 900); return r; }
-    case 'ht': return upd(x => { x.status = 'HT'; x.clock = {base:el(), since:0, running:false}; });
+    case 'ht': return upd(x => { x.status = 'HT'; x.htTs = Date.now(); x.clock = {base:el(), since:0, running:false}; });
     case '2h': return upd(x => { x.status = '2H'; x.clock = {base:Math.max(el(), (+x.half || 35)*60), since:now, running:true}; });
     case 'ft': return ask('Blow full time?', 'The clock stops and the match moves to Results for everyone.', 'Full time', () => upd(x => { x.status = 'FT'; x.ftAt = Date.now(); x.clock = {base:el(), since:0, running:false}; }).then(() => { let n = 0; const go = () => { const x = DATA.matches.find(y => y.id === m.id); if (x && x.status === 'FT'){ if (usOf(x) && !nomsOf(x).length && $('#modal').hidden) nomsDialog(x); } else if (n++ < 30) setTimeout(go, 100); }; go(); }));
     case 'noms': return nomsDialog(m);
