@@ -148,6 +148,17 @@ button.tl-row:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 .tl li.miss .tl-ev b{color:var(--mute);font-weight:500}.tl li.miss .tl-mid .mn{color:var(--mute)}
 .tl li.note .tl-row{grid-template-columns:1fr;justify-items:center;gap:4px}.tl-note{max-width:86%;padding:0 8px;background:var(--panel);position:relative;z-index:1;text-align:center;font-size:13px;font-style:italic;color:var(--mute)}
 .tl-hint{margin:2px 0 0;text-align:center;font-size:12px;color:var(--dim)}
+/* Summary / Full switch, and the linked try-and-conversion entry */
+.tlbox h3{justify-content:space-between}
+.tl-sw{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;font-size:11px;letter-spacing:.08em}
+.tl-sw button{min-height:30px;padding:0 12px;border:0;background:none;color:var(--mute);font:inherit;font-weight:700;text-transform:uppercase;cursor:pointer}
+.tl-sw button[aria-pressed="true"]{background:var(--raise);color:var(--chalk,#fff)}
+.tl-ev.grp{gap:1px}.tl-tap{display:flex;flex-direction:column;gap:1px;max-width:100%;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1.2}
+.tl-ev.h .tl-tap{align-items:flex-end;text-align:right}.tl-ev.a .tl-tap{align-items:flex-start;text-align:left}
+button.tl-tap{cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent}button.tl-tap:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button.tl-tap:hover b,button.tl-tap.con:hover small{text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+.tl li.grp .tl-tap.con small{color:var(--chalk,#fff);opacity:.82;letter-spacing:.06em}.tl li.grp .tl-tap.con.miss small{color:var(--mute);opacity:1}
+button.tl-tap.con{min-height:20px;justify-content:center}.tl li.grp .tl-tap.con small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .veo{justify-self:start;display:inline-flex;align-items:center;gap:8px;font-family:var(--f-cond);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-ink);background:var(--gold);text-decoration:none;border-radius:8px;padding:8px 14px}
 footer{margin-top:28px;font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
 /* score animation */
@@ -897,11 +908,11 @@ details.rg-cd>summary>b{display:grid;gap:3px;position:relative;padding-right:22p
 </style>
 </head>
 <body>
-<script>window.ERGS_VER = '3c2b3871da';</script>
-<script src="config.js?v=3c2b3871da"></script>
-<script src="crest.js?v=3c2b3871da"></script>
-<script src="app.js?v=3c2b3871da"></script>
-<script src="icons.js?v=3c2b3871da"></script>
-<script type="module" src="fb.js?v=3c2b3871da"></script>
+<script>window.ERGS_VER = '32625acccf';</script>
+<script src="config.js?v=32625acccf"></script>
+<script src="crest.js?v=32625acccf"></script>
+<script src="app.js?v=32625acccf"></script>
+<script src="icons.js?v=32625acccf"></script>
+<script type="module" src="fb.js?v=32625acccf"></script>
 </body>
 </html>

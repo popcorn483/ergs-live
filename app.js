@@ -1922,6 +1922,7 @@ function render(){
   $$('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, m));
   $$('[data-ev]').forEach(b => b.onclick = () => openEv(m, b.dataset.ev, b.dataset.side));
   $$('[data-edev]').forEach(b => b.onclick = () => editEv(m, b.dataset.edev));
+  $$('[data-tlmode]').forEach(b => b.onclick = () => { try { localStorage.setItem('ergs.tlMode', b.dataset.tlmode); } catch(e){} const y = scrollY; render(); scrollTo(0, y); });
   $$('[data-rm]').forEach(b => b.onclick = () => { const e = m.events.find(x => x.id === b.dataset.rm); ask('Remove this entry?', `${label(e)} at ${e.m}′ will come off the timeline and the score for everyone.`, 'Remove', () => save(d => { const x = d.matches.find(y => y.id === m.id); x.events = x.events.filter(y => y.id !== e.id); }, m.id)); });
   const nf = $('#noteForm'); if (nf) nf.onsubmit = ev => { ev.preventDefault(); const t = $('#noteIn').value.trim(); if (!t) return; save(d => { const x = d.matches.find(y => y.id === m.id); x.events.push({id:uid(), k:'note', s:'', p:t.slice(0, 140), m:minuteNow(m), at:Math.round(elapsed(m)), ts:Date.now()}); }, m.id); };
   const mnf = $('#mNoteForm'); if (mnf) mnf.onsubmit = async ev => { ev.preventDefault(); const t = $('#mNoteIn').value.trim();
@@ -2202,16 +2203,31 @@ function editEv(m, id){
    away side's to the right, under each team's crest. An entry is just the player and what happened; the running score sits under
    the minute after each score. No boxes, badges, team names or buttons on the rows. A coach taps an entry to change or remove
    it. Commentary lines are in the Commentary box above, so here they are shown only to the coach (to be able to change them). */
+/* Two ways to read it (5 December 2026). SUMMARY, the default, links a try to its conversion: one entry with the try scorer, and
+   under it who converted (or that it was missed), at the try's minute, with the score after both. FULL is every entry on its own
+   line. The choice is remembered on the device. */
+const tlMode = () => { try { return localStorage.getItem('ergs.tlMode') === 'full' ? 'full' : 'short'; } catch(e){ return 'short'; } };
 function tlBox(m, evs, run, canX){
-  const rows = evs.filter(e => e.k !== 'note' || canX).slice().reverse(), kind = e => EVK[e.k][0] + (e.miss ? ' missed' : '');
-  const row = e => { const tag = canX ? `button type="button" data-edev="${esc(e.id)}" aria-label="Change or remove: ${esc(label(e))}, ${e.m} minutes"` : 'div', end = canX ? 'button' : 'div';
-    if (e.k === 'note') return `<li class="note"><${tag} class="tl-row"><span class="tl-mid"><span class="mn">${e.m}′</span></span><span class="tl-note">${esc(e.p || '')}</span></${end}></li>`;
-    const who = e.p && e.p !== OPP_PLAYER ? e.p : '';   // the stand-in name for the other side's players adds nothing here: say what happened instead
-    const ev = `<span class="tl-ev ${e.s === 'A' ? 'a' : 'h'}"><b>${esc(who || kind(e))}</b>${who ? `<small>${esc(kind(e))}</small>` : ''}</span>`, mid = `<span class="tl-mid"><span class="mn">${e.m}′</span>${ptsOf(e) ? `<span class="run">${run.get(e)}</span>` : ''}</span>`;
-    return `<li class="${e.s === 'A' ? 'sA' : 'sH'} ${e.k}${e.miss ? ' miss' : ''}"><${tag} class="tl-row">${e.s === 'A' ? '<span class="tl-ev h"></span>' : ev}${mid}${e.s === 'A' ? ev : '<span class="tl-ev a"></span>'}</${end}></li>`; };
-  return `<div class="box tlbox"><h3>Match timeline</h3>${rows.length ? `<div class="tl-head"><span class="h">${crest(m.home)}<b>${esc(dn(m.home))}</b></span><span class="a"><b>${esc(dn(m.away))}</b>${crest(m.away)}</span></div>
+  const mode = tlMode(), kind = e => EVK[e.k][0] + (e.miss ? ' missed' : ''), real = e => e.p && e.p !== OPP_PLAYER ? e.p : '';   // the stand-in name for the other side's players adds nothing here
+  const tap = (e, cls, inner) => canX ? `<button type="button" class="${cls}" data-edev="${esc(e.id)}" aria-label="Change or remove: ${esc(label(e))}, ${e.m} minutes">${inner}</button>` : `<span class="${cls}">${inner}</span>`;
+  // SUMMARY: pair each try with the conversion that followed it for the same side
+  const conOf = new Map(), paired = new Set(), wait = {};
+  if (mode === 'short') evs.forEach(e => { if (e.k === 'try') wait[e.s] = e; else if (e.k === 'pt') wait[e.s] = null; else if (e.k === 'con' && wait[e.s]){ conOf.set(wait[e.s], e); paired.add(e); wait[e.s] = null; } });
+  const rows = evs.filter(e => !paired.has(e) && (e.k !== 'note' || (canX && mode === 'full'))).slice().reverse();
+  const row = e => {
+    if (e.k === 'note') return `<li class="note">${tap(e, 'tl-row', `<span class="tl-mid"><span class="mn">${e.m}′</span></span><span class="tl-note">${esc(e.p || '')}</span>`)}</li>`;
+    const side = e.s === 'A' ? 'a' : 'h', blank = `<span class="tl-ev ${side === 'a' ? 'h' : 'a'}"></span>`, c = conOf.get(e), last = c && !c.miss ? c : e, who = real(e);
+    const mid = `<span class="tl-mid"><span class="mn">${e.m}′</span>${ptsOf(last) ? `<span class="run">${run.get(last)}</span>` : ''}</span>`;
+    if (mode === 'short' && e.k === 'try'){   // the try, and its conversion on the line under it
+      const kicker = c ? real(c) : '', conTxt = !c ? '' : c.miss ? 'Con missed' : kicker && kicker !== who ? `Con ✓ ${kicker}` : 'Con ✓';   // short, so the pair stays on two lines
+      const ev = `<span class="tl-ev ${side} grp">${tap(e, 'tl-tap', `<b>${esc(who || 'Try')}</b>${who ? '<small>Try</small>' : ''}`)}${c ? tap(c, `tl-tap con${c.miss ? ' miss' : ''}`, `<small>${esc(conTxt)}</small>`) : ''}</span>`;
+      return `<li class="s${e.s} try grp${c ? (c.miss ? ' conmiss' : ' conok') : ''}"><div class="tl-row">${side === 'a' ? blank + mid + ev : ev + mid + blank}</div></li>`; }
+    const ev = `<span class="tl-ev ${side}"><b>${esc(who || kind(e))}</b>${who ? `<small>${esc(kind(e))}</small>` : ''}</span>`;
+    return `<li class="s${e.s} ${e.k}${e.miss ? ' miss' : ''}">${tap(e, 'tl-row', side === 'a' ? blank + mid + ev : ev + mid + blank)}</li>`; };
+  const sw = `<span class="tl-sw" role="group" aria-label="How much of the timeline to show"><button type="button" data-tlmode="short" aria-pressed="${mode === 'short'}">Summary</button><button type="button" data-tlmode="full" aria-pressed="${mode === 'full'}">Full</button></span>`;
+  return `<div class="box tlbox ${mode}"><h3>Match timeline${evs.length ? sw : ''}</h3>${rows.length ? `<div class="tl-head"><span class="h">${crest(m.home)}<b>${esc(dn(m.home))}</b></span><span class="a"><b>${esc(dn(m.away))}</b>${crest(m.away)}</span></div>
       <ul class="tl">${rows.map(row).join('')}</ul>${canX ? '<p class="tl-hint">Tap an entry to change or remove it.</p>' : ''}`
-    : `<p style="margin:0;color:var(--mute)">${m.status === 'pre' ? 'The timeline fills in once the match kicks off.' : 'Final score only.'}</p>`}</div>`;
+    : `<p style="margin:0;color:var(--mute)">${evs.length ? 'Nothing to show in the summary yet.' : m.status === 'pre' ? 'The timeline fills in once the match kicks off.' : 'Final score only.'}</p>`}</div>`;
 }
 /* match details */
 const COMPS = ['Ulster Schools’ Cup','Ulster Schools’ Bowl','Ulster Schools’ Shield','Ulster Schools’ Plate','Medallion Shield','Medallion Plate','Medallion Bowl','Subsidiary Cup','Ulster Schools’ Girls’ Cup','Friendly'];
