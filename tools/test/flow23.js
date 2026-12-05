@@ -11,7 +11,7 @@ const go = async (b, role) => { const p = await open(b, role, {ctx:await b.newCo
   await lv(p, async () => { await save(d => { d.matches = d.matches.filter(m => m.id !== 'edA'); d.matches.push({id:'edA', team:'1XV', home:'ERGS', away:'Portora', status:'FT', ftAt:Date.now() - 3600e3, date:new Date().toISOString().slice(0, 10), code:'union',
       events:[{id:'t1', k:'try', s:'H', p:'Wrong Name', m:12, ts:1}, {id:'c1', k:'con', s:'H', p:'A Kicker', m:13, miss:true, ts:2}, {id:'p1', k:'pen', s:'A', p:'', m:30, ts:3}]}); }, 'edA'); V.open = 'edA'; V.openAt = Date.now(); render(); });
   await p.waitForTimeout(1500);
-  ok(await p.$('[data-edev="t1"]'), 'full time: each timeline entry has a pencil');
+  ok(await p.$('[data-edev="t1"]'), 'full time: each timeline entry can be tapped to change it');
   await p.click('[data-edev="t1"]'); await p.waitForTimeout(500);
   ok(await p.$eval('#edWho', e => e.value) === 'Wrong Name' && await p.$eval('#edMin', e => e.value) === '12', 'it opens with the player and minute as recorded');
   await p.fill('#edWho', 'Right Name'); await p.fill('#edMin', '14'); await p.click('#edGo'); await p.waitForTimeout(1500);
@@ -34,5 +34,5 @@ const go = async (b, role) => { const p = await open(b, role, {ctx:await b.newCo
   { const e = p.errs, den = await p.evaluate(() => window.__denied || []); ok(!e.length && !den.length, 'no page errors, nothing refused by the rules ' + e.concat(den).join(' | ')); }
   // a supporter has no pencil
   const q = await go(b, 'out'); await lv(q, () => { V.open = 'edA'; V.openAt = Date.now(); render(); }); await q.waitForTimeout(1000);
-  ok(!(await q.$('[data-edev]')) && !(await q.$('[data-rm]')), 'a supporter sees no pencil');
+  ok(!(await q.$('[data-edev]')) && !(await q.$('[data-rm]')), 'a supporter cannot tap an entry to change it');
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0); })();

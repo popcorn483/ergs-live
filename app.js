@@ -1807,7 +1807,7 @@ function viewMatch(m){
     ${kicks.length ? `<div class="box"><h3>Goal kicking</h3>${kicks.join('')}</div>` : ''}
     ${evs.some(e => e.k === 'note' && e.p) ? `<div class="box commfeed"><h3><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>Live commentary</h3>
       ${evs.filter(e => e.k === 'note' && e.p).slice().reverse().slice(0, 12).map((e, i) => `<div class="cf${i === 0 ? ' latest' : ''}"><span class="cf-m">${e.m}′</span><p>${esc(e.p)}</p></div>`).join('')}</div>` : ''}
-    <div class="box"><h3>Match timeline</h3>${evs.length ? `<ul class="tl">${evs.slice().reverse().map(e => `<li class="${e.miss ? 'miss' : ''}${canX ? ' x' : ''}${e.k === 'note' ? '' : e.s === 'A' ? ' sA' : ' sH'}"><span class="mn">${e.m}′</span><span class="ic ${e.k}">${e.k === 'note' ? '…' : EVK[e.k][1]}</span><span class="tx">${e.k === 'note' ? `<b>${esc(label(e))}</b> <span></span>` : `<b>${esc(e.p || EVK[e.k][0] + (e.miss ? ' missed' : ''))}</b><span>${e.p ? esc(EVK[e.k][0] + (e.miss ? ' missed' : '')) + ' · ' : ''}${esc(dn(e.s === 'H' ? m.home : m.away))}</span>`}</span><span class="run">${ptsOf(e) ? run.get(e) : ''}</span>${canX ? `<button type="button" class="rm ed" data-edev="${esc(e.id)}" aria-label="Change this entry: ${esc(label(e))}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button type="button" class="rm" data-rm="${esc(e.id)}" aria-label="Remove this entry">×</button>` : ''}</li>`).join('')}</ul>` : `<p style="margin:0;color:var(--mute)">${m.status === 'pre' ? 'The timeline fills in once the match kicks off.' : 'Final score only.'}</p>`}</div>`;
+    ${tlBox(m, evs, run, canX)}`;
 }
 /* supporters: anyone signed in who isn't a coach or player follows every squad, or the squads they pick (saved on their sign-in record) */
 let SUP = null, LASTS;   // SUP: {follow:[team codes]} for a signed-in supporter; an empty list means every squad
@@ -2180,8 +2180,9 @@ function editEv(m, id){
     ${kick ? `<div class="field"><span class="label">Kick</span>${seg('res', [['ok','Scored'],['miss','Missed']], e0.miss ? 'miss' : 'ok')}</div>` : ''}
     <div class="field"><label class="label" for="edWho">${note ? 'Commentary line' : (kick ? 'Kicker' : 'Player') + (players.length ? ' (name or shirt number)' : '')}</label><input class="input" id="edWho" maxlength="${note ? 140 : 40}" list="edNames" autocomplete="off" value="${esc(e0.p || '')}"><datalist id="edNames">${players.map(p => `<option value="${esc(p.name)}" label="#${esc(p.n)}">`).join('')}${[...used].filter(n => !players.some(p => p.name === n)).map(n => `<option value="${esc(n)}">`).join('')}</datalist><span class="hint" id="edHint" aria-live="polite"></span></div>
     <div class="field" style="max-width:140px"><label class="label" for="edMin">Minute</label><input class="input" id="edMin" type="number" min="0" max="120" value="${+e0.m || 0}"></div>
-    <div class="dlg-a"><button type="button" class="btn ghost" id="edNo">Cancel</button><button type="button" class="btn primary" id="edGo">Save</button></div>`, d => {
+    <div class="dlg-a"><button type="button" class="btn ghost danger" id="edRm">Remove</button><span style="flex:1"></span><button type="button" class="btn ghost" id="edNo">Cancel</button><button type="button" class="btn primary" id="edGo">Save</button></div>`, d => {
     wireSegs(d);
+    d.querySelector('#edRm').onclick = () => ask('Remove this entry?', `${label(e0)} at ${e0.m}′ will come off the timeline and the score for everyone.`, 'Remove', () => save(dd => { const x = dd.matches.find(y => y.id === m.id); if (x) x.events = (x.events || []).filter(y => y.id !== id); }, m.id));
     const byNum = v => { const n = (String(v).trim().match(/^#?(\d{1,2})$/) || [])[1]; return n && !note ? players.find(p => +p.n === +n) : null; };
     const who = d.querySelector('#edWho'), hint = d.querySelector('#edHint');
     setTimeout(() => { who.focus(); who.select(); }, 30);
@@ -2190,12 +2191,27 @@ function editEv(m, id){
     d.querySelector('#edNo').onclick = closeDialog;
     d.querySelector('#edGo').onclick = () => {
       const typed = who.value.trim(), hit = byNum(typed), name = (hit ? hit.name : typed).slice(0, note ? 140 : 40), min = Math.max(0, Math.min(120, parseInt(d.querySelector('#edMin').value, 10) || 0));
-      if (note && !name){ hint.textContent = 'Type the line, or use × on the timeline to remove it.'; return; }
+      if (note && !name){ hint.textContent = 'Type the line, or press Remove to take it off.'; return; }
       const miss = kick && ((d.querySelector('[data-seg="res"] [aria-pressed="true"]') || {dataset:{}}).dataset.v === 'miss');
       closeDialog(); if (name && ours && !note) publishFace(name);
       save(dd => { const x = dd.matches.find(y => y.id === m.id), e = x && (x.events || []).find(y => y.id === id); if (!e) return; e.p = name; e.m = min; if (kick){ if (miss) e.miss = true; else delete e.miss; } }, m.id);
     };
   });
+}
+/* THE MATCH TIMELINE (5 December 2026): a spine down the middle with the minute on it, the home side's entries to the left and the
+   away side's to the right, under each team's crest. An entry is just the player and what happened; the running score sits under
+   the minute after each score. No boxes, badges, team names or buttons on the rows. A coach taps an entry to change or remove
+   it. Commentary lines are in the Commentary box above, so here they are shown only to the coach (to be able to change them). */
+function tlBox(m, evs, run, canX){
+  const rows = evs.filter(e => e.k !== 'note' || canX).slice().reverse(), kind = e => EVK[e.k][0] + (e.miss ? ' missed' : '');
+  const row = e => { const tag = canX ? `button type="button" data-edev="${esc(e.id)}" aria-label="Change or remove: ${esc(label(e))}, ${e.m} minutes"` : 'div', end = canX ? 'button' : 'div';
+    if (e.k === 'note') return `<li class="note"><${tag} class="tl-row"><span class="tl-mid"><span class="mn">${e.m}′</span></span><span class="tl-note">${esc(e.p || '')}</span></${end}></li>`;
+    const who = e.p && e.p !== OPP_PLAYER ? e.p : '';   // the stand-in name for the other side's players adds nothing here: say what happened instead
+    const ev = `<span class="tl-ev ${e.s === 'A' ? 'a' : 'h'}"><b>${esc(who || kind(e))}</b>${who ? `<small>${esc(kind(e))}</small>` : ''}</span>`, mid = `<span class="tl-mid"><span class="mn">${e.m}′</span>${ptsOf(e) ? `<span class="run">${run.get(e)}</span>` : ''}</span>`;
+    return `<li class="${e.s === 'A' ? 'sA' : 'sH'} ${e.k}${e.miss ? ' miss' : ''}"><${tag} class="tl-row">${e.s === 'A' ? '<span class="tl-ev h"></span>' : ev}${mid}${e.s === 'A' ? ev : '<span class="tl-ev a"></span>'}</${end}></li>`; };
+  return `<div class="box tlbox"><h3>Match timeline</h3>${rows.length ? `<div class="tl-head"><span class="h">${crest(m.home)}<b>${esc(dn(m.home))}</b></span><span class="a"><b>${esc(dn(m.away))}</b>${crest(m.away)}</span></div>
+      <ul class="tl">${rows.map(row).join('')}</ul>${canX ? '<p class="tl-hint">Tap an entry to change or remove it.</p>' : ''}`
+    : `<p style="margin:0;color:var(--mute)">${m.status === 'pre' ? 'The timeline fills in once the match kicks off.' : 'Final score only.'}</p>`}</div>`;
 }
 /* match details */
 const COMPS = ['Ulster Schools’ Cup','Ulster Schools’ Bowl','Ulster Schools’ Shield','Ulster Schools’ Plate','Medallion Shield','Medallion Plate','Medallion Bowl','Subsidiary Cup','Ulster Schools’ Girls’ Cup','Friendly'];
