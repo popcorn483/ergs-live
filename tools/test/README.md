@@ -57,3 +57,4 @@ Needs Node and Playwright (`require('playwright')`). From this folder:
 to exercise the 3D screens themselves. `RULES2=1` counts reads as they are with the reordered rules; `DETAIL=1` lists them.
 
 When `firestore.rules` changes, change `canWrite` / `RD` in `fake/firebase-firestore.js` to match.
+- `flow43.js` (STUB3=1): Squads, merging players who are in the list more than once (the warning above the list, Merge all, sign-ins following the kept entry, and “Merge with…” on an opened player).
