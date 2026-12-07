@@ -1,4 +1,4 @@
-﻿﻿# AI Dock - a lightweight launcher strip on the right-hand side of the main screen.
+﻿# AI Dock - a lightweight launcher strip on the right-hand side of the main screen.
 # Lives on the desktop layer (behind your windows), no taskbar icon, starts when you log in.
 # Idle = no animation (near-zero CPU). Hover = it wakes up and animates.
 # Apps are listed in apps.json next to this file. "match" finds your installed app shortcut.
@@ -31,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.8'
+$Version    = '1.1.9'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
