@@ -31,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.9'
+$Version    = '1.2.0'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -239,20 +239,60 @@ function Update-AppList {
     if ($changed) { Save-Apps $apps }
 }
 
-# Installed app shortcuts (desktop + Start menu), so tiles open the app window, not a browser tab
-$script:Wsh = New-Object -ComObject WScript.Shell
+# Installed app shortcuts (desktop + Start menu), so tiles open the app window, not a browser tab.
+# The search runs in the background with a time limit: school network folders can be very slow.
+$ScanCache = Join-Path $Here 'shortcuts.json'
 $script:Shortcuts = @()
+$script:ScanPs = $null; $script:ScanH = $null
+$ScanScript = {
+    $ws = New-Object -ComObject WScript.Shell
+    $progs = [Environment]::GetFolderPath('Programs')
+    $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'), $progs)
+    if ($progs) { $dirs += (Join-Path $progs 'Chrome Apps') }
+    foreach ($d in $dirs) {
+        if (-not $d) { continue }
+        try {
+            foreach ($f in [System.IO.Directory]::EnumerateFiles($d, '*.lnk')) {
+                $icon = ''
+                try { $icon = [string]$ws.CreateShortcut($f).IconLocation } catch {}
+                [pscustomobject]@{ Name = [System.IO.Path]::GetFileNameWithoutExtension($f); Path = $f; Icon = $icon }
+            }
+        } catch {}
+    }
+}
+function Read-ScanCache {
+    try { if (Test-Path -LiteralPath $ScanCache) { return @((Get-Content -LiteralPath $ScanCache -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { $_ }) } } catch {}
+    return @()
+}
+function Receive-Scan {
+    # returns $true when a background search has finished and its results were taken
+    if (-not $script:ScanPs -or -not $script:ScanH.IsCompleted) { return $false }
+    try {
+        $r = @($script:ScanPs.EndInvoke($script:ScanH))
+        $script:Shortcuts = @($r | Where-Object { $_ -and $_.Path })
+        ConvertTo-Json -InputObject @($script:Shortcuts | Select-Object Name, Path, Icon) -Depth 2 | Set-Content -LiteralPath $ScanCache -Encoding UTF8
+    } catch {}
+    try { $script:ScanPs.Dispose() } catch {}
+    $script:ScanPs = $null; $script:ScanH = $null
+    return $true
+}
 function Find-Shortcuts {
-    $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
-              [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms')) |
-            Where-Object { $_ -and (Test-Path -LiteralPath $_) }
-    $script:Shortcuts = @(foreach ($d in $dirs) { Get-ChildItem -LiteralPath $d -Filter *.lnk -Recurse -ErrorAction SilentlyContinue })
+    if (-not $script:ScanPs) {
+        $script:ScanPs = [PowerShell]::Create()
+        [void]$script:ScanPs.AddScript($ScanScript)
+        $script:ScanH = $script:ScanPs.BeginInvoke()
+    }
+    [void]$script:ScanH.AsyncWaitHandle.WaitOne(4000)
+    if (-not (Receive-Scan)) {
+        Step 'shortcut search is slow - carrying on with the saved list, will update when it finishes'
+        $script:Shortcuts = Read-ScanCache
+    }
 }
 function Find-AppShortcut($app) {
     $m = [string]$app.match
     if (-not $m) { return $null }
     $m = [System.Management.Automation.WildcardPattern]::Escape($m)
-    return ($script:Shortcuts | Where-Object { $_.BaseName -like "*$m*" } | Select-Object -First 1)
+    return ($script:Shortcuts | Where-Object { $_.Name -like "*$m*" } | Select-Object -First 1)
 }
 function Get-IconImage([string]$path) {
     try {
@@ -267,7 +307,7 @@ function Get-IconImage([string]$path) {
 }
 function Get-ShortcutIcon($lnk) {
     try {
-        $loc = [string]$script:Wsh.CreateShortcut($lnk.FullName).IconLocation
+        $loc = [string]$lnk.Icon
         if ($loc -match '^(.*?),\s*-?\d+$') { $loc = $Matches[1] }
         return (Get-IconImage ([Environment]::ExpandEnvironmentVariables($loc)))
     } catch { return $null }
@@ -487,7 +527,7 @@ function New-Tile($app) {
     $tb.Freeze()
     $t.Background = $tb
     $t.Cursor = [System.Windows.Input.Cursors]::Hand
-    $t.Tag = if ($lnk) { $lnk.FullName } else { [string]$app.url }
+    $t.Tag = if ($lnk) { [string]$lnk.Path } else { [string]$app.url }
     $t.Uid = $hex
     $t.ToolTip = [string]$app.name
     $t.RenderTransformOrigin = New-Object System.Windows.Point 0.5, 0.5
@@ -553,10 +593,12 @@ function New-Tile($app) {
     return $t
 }
 
-function Build-Dock {
+function Build-Dock([switch]$UseCurrent) {
     $list.Children.Clear()
-    Step 'looking for installed app shortcuts (desktop + Start menu)'
-    Find-Shortcuts
+    if (-not $UseCurrent) {
+        Step 'looking for installed app shortcuts (desktop + Start menu)'
+        Find-Shortcuts
+    }
     Step ("found {0} shortcuts" -f $script:Shortcuts.Count)
     $apps = @(Get-Apps)
     if ($apps.Count -eq 0) {
@@ -581,7 +623,6 @@ function Build-Dock {
             $i++
         }
     }
-    $script:Shortcuts = @()
 }
 
 # ---------- wake / sleep: animate only while you're using it ----------
@@ -653,6 +694,40 @@ $cfgKey.Add_MouseLeftButtonUp({
 })
 $addKey.Add_MouseLeftButtonUp({ Add-App })
 
+$script:SetupDone = $false
+$SetupScript = {
+    param($Launcher, $Here, $NoStartup, $LogFile)
+    $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
+    $ws = New-Object -ComObject WScript.Shell
+    try {
+        $progs = [Environment]::GetFolderPath('Programs')
+        if (-not $progs) { $progs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs' }
+        $m = Join-Path $progs 'AI Dock.lnk'
+        if (-not [System.IO.File]::Exists($m)) {
+            $sc = $ws.CreateShortcut($m)
+            $sc.TargetPath = $wscript; $sc.Arguments = "`"$Launcher`""; $sc.WorkingDirectory = $Here
+            $sc.IconLocation = (Join-Path $env:WINDIR 'System32\shell32.dll') + ',12'; $sc.Description = 'Open AI Dock'
+            $sc.Save()
+        }
+    } catch { Add-Content -Path $LogFile -Value ("[{0}] Start menu entry: {1}" -f (Get-Date), $_) }
+    if (-not $NoStartup) {
+        try {
+            New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'AIDock' -Value "`"$wscript`" `"$Launcher`"" -PropertyType String -Force -ErrorAction Stop | Out-Null
+        } catch { Add-Content -Path $LogFile -Value ("[{0}] Run list: {1}" -f (Get-Date), $_) }
+        try {
+            $st = [Environment]::GetFolderPath('Startup')
+            if ($st) {
+                $l = Join-Path $st 'AI Dock.lnk'
+                if (-not [System.IO.File]::Exists($l)) {
+                    $sc = $ws.CreateShortcut($l)
+                    $sc.TargetPath = $wscript; $sc.Arguments = "`"$Launcher`""; $sc.WorkingDirectory = $Here
+                    $sc.Save()
+                }
+            }
+        } catch { Add-Content -Path $LogFile -Value ("[{0}] Startup folder: {1}" -f (Get-Date), $_) }
+    }
+}
+
 # ---------- placement: right-hand side of the main screen, on the desktop layer ----------
 $script:hwnd = [IntPtr]::Zero
 function Send-ToBottom {
@@ -684,9 +759,15 @@ $win.Add_Loaded({
     $menuTimer.Interval = [TimeSpan]::FromSeconds(8)
     $menuTimer.Add_Tick({ param($s, $e)
         $s.Stop()
-        Step 'adding Start menu entry'
-        Step ("  Start menu: " + (Set-MenuShortcut))
-        if (-not (Test-Path -LiteralPath $NoStartFile)) { Step ("  start at log-in: " + (Set-Startup $true)) }
+        if (Receive-Scan) { Step 'shortcut search finished - refreshing tiles'; Build-Dock -UseCurrent }
+        elseif ($script:ScanPs) { $s.Interval = [TimeSpan]::FromSeconds(20); $s.Start() }
+        if (-not $script:SetupDone) {
+            $script:SetupDone = $true
+            Step 'setting up Start menu entry and start at log-in (in the background)'
+            $bg = [PowerShell]::Create()
+            [void]$bg.AddScript($SetupScript).AddArgument($Launcher).AddArgument($Here).AddArgument((Test-Path -LiteralPath $NoStartFile)).AddArgument($LogFile)
+            [void]$bg.BeginInvoke()
+        }
         Step 'all done - you can leave this window open or close it (closing it closes the dock)'
     })
     $menuTimer.Start()
