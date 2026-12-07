@@ -31,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.2.1'
+$Version    = '1.2.2'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -347,7 +347,7 @@ $win.Left = -2000; $win.Top = 0
 
 $root = New-Object System.Windows.Controls.Grid
 $root.Margin = Thick 8 8 8 8
-$root.Width = 92
+$root.Width = 112
 
 # neon halo (a plain outline - no blur effects, so it costs almost nothing)
 $halo = New-Object System.Windows.Controls.Border
@@ -427,7 +427,7 @@ $statusTxt = Txt 'STANDBY' 8.5 $Dim
 
 function New-Rule {
     $r = New-Object System.Windows.Shapes.Rectangle
-    $r.Height = 1; $r.Width = 70; $r.Margin = Thick 0 9 0 3
+    $r.Height = 1; $r.Width = 86; $r.Margin = Thick 0 9 0 3
     $f = New-Object System.Windows.Media.LinearGradientBrush
     $f.StartPoint = New-Object System.Windows.Point 0, 0
     $f.EndPoint   = New-Object System.Windows.Point 1, 0
@@ -501,7 +501,7 @@ function New-Tile($app) {
     if (-not $icon -and $lnk) { $icon = Get-ShortcutIcon $lnk }
 
     $t = New-Object System.Windows.Controls.Border
-    $t.Width = 62; $t.Height = 56
+    $t.Width = 86; $t.Height = 72
     $t.Margin = Thick 0 5 0 0
     $t.CornerRadius = New-Object System.Windows.CornerRadius 9
     $t.BorderThickness = Thick 1 1 1 1
@@ -529,8 +529,9 @@ function New-Tile($app) {
     } else {
         [void]$sp.Children.Add((Txt (Get-Label $app) 16 $hex -Bold))
     }
-    $nm = Txt ([string]$app.name) 8.5 '#A9CBD8'
-    $nm.TextTrimming = 'CharacterEllipsis'; $nm.MaxWidth = 56; $nm.Margin = Thick 0 2 0 0
+    $nm = Txt ([string]$app.name) 9.5 '#D8F6FF'
+    $nm.TextWrapping = 'Wrap'; $nm.TextTrimming = 'CharacterEllipsis'
+    $nm.MaxWidth = 80; $nm.MaxHeight = 26; $nm.LineHeight = 12; $nm.Margin = Thick 0 3 0 0
     [void]$sp.Children.Add($nm)
     $t.Child = $sp
 
