@@ -31,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.2.0'
+$Version    = '1.2.1'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -398,23 +398,6 @@ $gridRect.Fill = $gridBrush
 $gridRect.IsHitTestVisible = $false
 [void]$layers.Children.Add($gridRect)
 
-# scanning beam (only while awake)
-$scan = New-Object System.Windows.Shapes.Rectangle
-$scan.Height = 46
-$scan.VerticalAlignment = 'Top'
-$scan.IsHitTestVisible = $false
-$scan.Visibility = 'Collapsed'
-$sb = New-Object System.Windows.Media.LinearGradientBrush
-$sb.StartPoint = New-Object System.Windows.Point 0, 0
-$sb.EndPoint   = New-Object System.Windows.Point 0, 1
-$sb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 0), 0)))
-$sb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 34), 0.92)))
-$sb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 170), 1)))
-$sb.Freeze()
-$scan.Fill = $sb
-$scanMove = New-Object System.Windows.Media.TranslateTransform 0, -60
-$scan.RenderTransform = $scanMove
-[void]$layers.Children.Add($scan)
 
 # content
 $content = New-Object System.Windows.Controls.StackPanel
@@ -634,8 +617,6 @@ function Wake-Dock {
     $sleepTimer.Stop()
     if ($script:awake) { return }
     $script:awake = $true
-    $scan.Visibility = 'Visible'
-    $scanMove.BeginAnimation($TransYP, (Anim -From -60 -To ($layers.ActualHeight + 10) -Sec 3 -Loop -Linear))
     $edgeHot.BeginAnimation($OffsetP, (Anim -From 0.05 -To 0.95 -Sec 2.4 -Loop -Bounce))
     $cursor.BeginAnimation($OpacityP, (Anim -From 1 -To 0 -Sec 0.5 -Loop -Bounce -Linear -Fps 10))
     $dot.BeginAnimation($OpacityP, (Anim -From 1 -To 0.25 -Sec 0.8 -Loop -Bounce -Fps 15))
@@ -645,8 +626,6 @@ function Wake-Dock {
 function Sleep-Dock {
     $sleepTimer.Stop()
     $script:awake = $false
-    $scanMove.BeginAnimation($TransYP, $null)
-    $scan.Visibility = 'Collapsed'
     $edgeHot.BeginAnimation($OffsetP, $null)
     $cursor.BeginAnimation($OpacityP, $null)
     $dot.BeginAnimation($OpacityP, $null)
