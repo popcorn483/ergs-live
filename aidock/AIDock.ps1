@@ -5,42 +5,70 @@
 
 param([switch]$SetStartup, [switch]$RemoveStartup, [switch]$Uninstall)
 
+trap {
+    $lf = if ($LogFile) { $LogFile } else { Join-Path $env:TEMP 'AIDock-error.log' }
+    try { Add-Content -Path $lf -Value ("[{0}] {1} {2}" -f (Get-Date), $_, $_.InvocationInfo.PositionMessage) } catch {}
+    continue
+}
+
 $Here       = Split-Path -Parent $MyInvocation.MyCommand.Path
 $AppsFile   = Join-Path $Here 'apps.json'
 $MigFile    = Join-Path $Here 'applied.txt'
 $Launcher   = Join-Path $Here 'Start-AIDock.vbs'
 $LogFile    = Join-Path $Here 'error.log'
-$StartupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'AI Dock.lnk'
+$StartupDir = [Environment]::GetFolderPath('Startup')
+if (-not $StartupDir) { $StartupDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup' }
+$StartupLnk = Join-Path $StartupDir 'AI Dock.lnk'
+$RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.1'
+$Version    = '1.1.2'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
+# Start at log-in: a Startup-folder shortcut, or the registry Run key if the folder is locked (e.g. C2k)
+function Test-Startup {
+    if (Test-Path -LiteralPath $StartupLnk) { return $true }
+    try { return [bool](Get-ItemProperty -Path $RunKey -Name 'AIDock' -ErrorAction Stop) } catch { return $false }
+}
 function Set-Startup([bool]$On) {
+    $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
     if ($On) {
-        $ws = New-Object -ComObject WScript.Shell
-        $s = $ws.CreateShortcut($StartupLnk)
-        $s.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
-        $s.Arguments = "`"$Launcher`""
-        $s.WorkingDirectory = $Here
-        $s.Description = 'AI Dock'
-        $s.Save()
-    } elseif (Test-Path $StartupLnk) {
-        Remove-Item $StartupLnk -Force
+        try {
+            if (-not (Test-Path -LiteralPath $StartupDir)) { New-Item -ItemType Directory -Path $StartupDir -Force -ErrorAction Stop | Out-Null }
+            $ws = New-Object -ComObject WScript.Shell
+            $s = $ws.CreateShortcut($StartupLnk)
+            $s.TargetPath = $wscript
+            $s.Arguments = "`"$Launcher`""
+            $s.WorkingDirectory = $Here
+            $s.Description = 'AI Dock'
+            $s.Save()
+            if (Test-Path -LiteralPath $StartupLnk) { return 'Startup folder' }
+        } catch {}
+        try {
+            New-ItemProperty -Path $RunKey -Name 'AIDock' -Value "`"$wscript`" `"$Launcher`"" -PropertyType String -Force -ErrorAction Stop | Out-Null
+            return 'Windows Run list'
+        } catch { return $null }
+    } else {
+        try { if (Test-Path -LiteralPath $StartupLnk) { Remove-Item -LiteralPath $StartupLnk -Force } } catch {}
+        try { Remove-ItemProperty -Path $RunKey -Name 'AIDock' -ErrorAction Stop } catch {}
+        return 'off'
     }
 }
 
-if ($SetStartup)    { Set-Startup $true;  exit }
-if ($RemoveStartup) { Set-Startup $false; exit }
+if ($SetStartup) {
+    $how = Set-Startup $true
+    if ($how) { Write-Host " Start at log-in: ON ($how)" -ForegroundColor Green }
+    else { Write-Host " Couldn't set AI Dock to start at log-in on this computer (it may be blocked). You can still run it from the AI Dock shortcut." -ForegroundColor Yellow }
+    exit
+}
+if ($RemoveStartup) { [void](Set-Startup $false); exit }
 if ($Uninstall) {
-    Set-Startup $false
+    [void](Set-Startup $false)
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
         Where-Object { $_.CommandLine -like '*AIDock.ps1*' -and $_.ProcessId -ne $PID } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     exit
 }
-
-trap { Add-Content -Path $LogFile -Value ("[{0}] {1}" -f (Get-Date), $_); continue }
 
 $mutex = New-Object System.Threading.Mutex($false, 'Local\AIDock_SingleInstance')
 if (-not $mutex.WaitOne(0)) { exit }
@@ -71,7 +99,6 @@ $MyApps = @(
     [pscustomobject]@{ name = "Mr B's CTF Practice";       label = 'CTF'; url = 'https://popcorn483.github.io/MrButlersCTF/';          group = 'My apps'; color = '#19E3A1'; match = 'CTF Practice' },
     [pscustomobject]@{ name = 'The Glitch Protocol';       label = 'GP';  url = 'https://popcorn483.github.io/GlitchProtocol/';        group = 'My apps'; color = '#B388FF'; match = 'Glitch Protocol' },
     [pscustomobject]@{ name = 'Snowball Showdown';         label = 'SS';  url = 'https://popcorn483.github.io/ergs-christmas/';        group = 'My apps'; color = '#4D9DFF'; match = 'Snowball' },
-    [pscustomobject]@{ name = 'IMC Hub';                   label = 'IMC'; url = 'https://popcorn483.github.io/imc/';                   group = 'My apps'; color = '#FF8A5B'; match = 'IMC Hub' },
     [pscustomobject]@{ name = 'C# Academy';                label = 'C#';  url = 'https://popcorn483.github.io/mrbutler/';              group = 'My apps'; color = '#FF4F9A'; match = 'C# Academy' },
     [pscustomobject]@{ name = 'Mr Butler | Popcorn';       label = 'MrB'; url = 'https://popcorn483.github.io/';                       group = 'My apps'; color = '#9FB3C8'; match = 'Popcorn' }
 )
@@ -158,6 +185,11 @@ function Update-AppList {
         $new  = @($MyApps | Where-Object { $have -notcontains $_.url.TrimEnd('/').ToLower() })
         $apps = @($new) + @($apps)
         Add-Content -Path $MigFile -Value 'my-apps-1'
+        $changed = $true
+    }
+    if ($done -notcontains 'no-imc-1') {
+        $apps = @($apps | Where-Object { [string]$_.url -notmatch 'popcorn483\.github\.io/imc' })
+        Add-Content -Path $MigFile -Value 'no-imc-1'
         $changed = $true
     }
     if ($changed) { Save-Apps $apps }
@@ -551,9 +583,13 @@ function Add-MenuItem([string]$header, [scriptblock]$onClick) {
 [void](Add-MenuItem 'Edit app list (Notepad)' { Start-Process notepad.exe "`"$AppsFile`"" })
 [void](Add-MenuItem 'Reload apps' { Build-Dock })
 [void]$menu.Items.Add((New-Object System.Windows.Controls.Separator))
-$mStart = Add-MenuItem 'Start when I log in' { param($s, $e) Set-Startup ([bool]$s.IsChecked) }
+$mStart = Add-MenuItem 'Start when I log in' { param($s, $e)
+    $r = Set-Startup ([bool]$s.IsChecked)
+    if (-not $r) { [void][System.Windows.MessageBox]::Show("Windows wouldn't let AI Dock set itself to start at log-in on this computer.", 'AI Dock') }
+    $s.IsChecked = Test-Startup
+}
 $mStart.IsCheckable = $true
-$mStart.IsChecked = Test-Path $StartupLnk
+$mStart.IsChecked = Test-Startup
 [void](Add-MenuItem 'Check for updates now' { Update-Dock -Manual })
 [void]$menu.Items.Add((New-Object System.Windows.Controls.Separator))
 $mVer = New-Object System.Windows.Controls.MenuItem
@@ -563,7 +599,7 @@ $mVer.Header = "AI Dock v$Version"; $mVer.IsEnabled = $false
 
 $panel.ContextMenu = $menu
 $cfgKey.Add_MouseLeftButtonUp({
-    $mStart.IsChecked = Test-Path $StartupLnk
+    $mStart.IsChecked = Test-Startup
     $menu.PlacementTarget = $cfgKey
     $menu.Placement = 'Left'
     $menu.IsOpen = $true

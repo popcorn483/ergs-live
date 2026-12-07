@@ -48,14 +48,6 @@
     "match": "Snowball"
   },
   {
-    "name": "IMC Hub",
-    "label": "IMC",
-    "url": "https://popcorn483.github.io/imc/",
-    "group": "My apps",
-    "color": "#FF8A5B",
-    "match": "IMC Hub"
-  },
-  {
     "name": "C# Academy",
     "label": "C#",
     "url": "https://popcorn483.github.io/mrbutler/",
