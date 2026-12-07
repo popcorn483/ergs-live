@@ -7,5 +7,6 @@ if exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\AI Dock.lnk" del /f /q
 if exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AI Dock.lnk" del /f /q "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\AI Dock.lnk"
 timeout /t 1 >nul
 rmdir /s /q "%DEST%"
+if exist "N:\AIDock" rmdir /s /q "N:\AIDock"
 echo AI Dock has been removed.
 pause

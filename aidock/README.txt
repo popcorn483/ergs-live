@@ -21,5 +21,6 @@ If you close the dock, reopen it from the Start menu: search for "AI Dock".
 It sits behind your windows on the desktop, like a sticky note, with no taskbar icon.
 Win+D (show desktop) hides it like everything else; press Win+D again to bring it back.
 
-Files live in %LOCALAPPDATA%\AIDock. If the dock does not appear, look for error.log there.
+Files live in %LOCALAPPDATA%\AIDock, with a copy in N:\AIDock so the dock
+follows you to any school computer you log into (it sets itself up there on first log-in). If the dock does not appear, look for error.log there.
 To remove it, double-click Uninstall.cmd.

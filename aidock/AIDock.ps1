@@ -31,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.2.2'
+$Version    = '1.3.0'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -675,36 +675,79 @@ $cfgKey.Add_MouseLeftButtonUp({
 $addKey.Add_MouseLeftButtonUp({ Add-App })
 
 $script:SetupDone = $false
+$LauncherText = @'
+' AI Dock launcher. A copy lives on your N: drive so the dock follows you to any school computer:
+' if this computer doesn't have AI Dock yet, it copies it into your local AppData first.
+Set fso = CreateObject("Scripting.FileSystemObject")
+Set sh = CreateObject("WScript.Shell")
+here = fso.GetParentFolderName(WScript.ScriptFullName)
+localDir = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\AIDock"
+On Error Resume Next
+If LCase(here) <> LCase(localDir) Then
+  If Not fso.FolderExists(localDir) Then fso.CreateFolder localDir
+  If Not fso.FileExists(localDir & "\AIDock.ps1") Then fso.CopyFile here & "\AIDock.ps1", localDir & "\", True
+  If Not fso.FileExists(localDir & "\apps.json") Then fso.CopyFile here & "\apps.json", localDir & "\", True
+  If Not fso.FileExists(localDir & "\Start-AIDock.vbs") Then fso.CopyFile here & "\Start-AIDock.vbs", localDir & "\", True
+End If
+On Error GoTo 0
+If fso.FileExists(localDir & "\AIDock.ps1") Then
+  sh.Run "powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & localDir & "\AIDock.ps1""", 0, False
+End If
+'@
 $SetupScript = {
-    param($Launcher, $Here, $NoStartup, $LogFile)
+    param($Launcher, $Here, $NoStartup, $LogFile, $LauncherText)
+    function Log($m) { try { Add-Content -Path $LogFile -Value ("[{0}] {1}" -f (Get-Date), $m) } catch {} }
     $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
     $ws = New-Object -ComObject WScript.Shell
+    $vbsText = ($LauncherText -replace "`r?`n", "`r`n") + "`r`n"
+    function Write-Launcher($path) {
+        if (-not [System.IO.File]::Exists($path) -or [System.IO.File]::ReadAllText($path) -ne $vbsText) {
+            [System.IO.File]::WriteAllText($path, $vbsText, [System.Text.Encoding]::ASCII)
+        }
+    }
+    try { Write-Launcher $Launcher } catch { Log "local launcher: $_" }
+
+    # roaming copy on the home drive (N:) so the dock follows you to any school computer
+    $target = $Launcher
+    try {
+        $hd = $env:HOMEDRIVE
+        if (-not $hd -or $hd -eq $env:SystemDrive) { $hd = 'N:' }
+        if ([System.IO.Directory]::Exists("$hd\")) {
+            $rd = Join-Path "$hd\" 'AIDock'
+            if (-not [System.IO.Directory]::Exists($rd)) { [void][System.IO.Directory]::CreateDirectory($rd) }
+            foreach ($f in 'AIDock.ps1', 'apps.json') {
+                $src = Join-Path $Here $f; $dst = Join-Path $rd $f
+                if ([System.IO.File]::Exists($src) -and (-not [System.IO.File]::Exists($dst) -or
+                    [System.IO.File]::GetLastWriteTimeUtc($src) -gt [System.IO.File]::GetLastWriteTimeUtc($dst))) {
+                    Copy-Item -LiteralPath $src -Destination $dst -Force
+                }
+            }
+            $rv = Join-Path $rd 'Start-AIDock.vbs'
+            Write-Launcher $rv
+            if ([System.IO.File]::Exists($rv)) { $target = $rv }
+        }
+    } catch { Log "N: drive copy: $_" }
+
+    function Set-Lnk($path, [switch]$Menu) {
+        $sc = $ws.CreateShortcut($path)
+        if ($sc.Arguments -eq "`"$target`"" -and $sc.TargetPath -eq $wscript) { return }
+        $sc.TargetPath = $wscript; $sc.Arguments = "`"$target`""; $sc.WorkingDirectory = (Split-Path $target)
+        if ($Menu) { $sc.IconLocation = (Join-Path $env:WINDIR 'System32\shell32.dll') + ',12'; $sc.Description = 'Open AI Dock' }
+        $sc.Save()
+    }
     try {
         $progs = [Environment]::GetFolderPath('Programs')
         if (-not $progs) { $progs = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs' }
-        $m = Join-Path $progs 'AI Dock.lnk'
-        if (-not [System.IO.File]::Exists($m)) {
-            $sc = $ws.CreateShortcut($m)
-            $sc.TargetPath = $wscript; $sc.Arguments = "`"$Launcher`""; $sc.WorkingDirectory = $Here
-            $sc.IconLocation = (Join-Path $env:WINDIR 'System32\shell32.dll') + ',12'; $sc.Description = 'Open AI Dock'
-            $sc.Save()
-        }
-    } catch { Add-Content -Path $LogFile -Value ("[{0}] Start menu entry: {1}" -f (Get-Date), $_) }
+        Set-Lnk (Join-Path $progs 'AI Dock.lnk') -Menu
+    } catch { Log "Start menu entry: $_" }
     if (-not $NoStartup) {
         try {
-            New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'AIDock' -Value "`"$wscript`" `"$Launcher`"" -PropertyType String -Force -ErrorAction Stop | Out-Null
-        } catch { Add-Content -Path $LogFile -Value ("[{0}] Run list: {1}" -f (Get-Date), $_) }
+            New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'AIDock' -Value "`"$wscript`" `"$target`"" -PropertyType String -Force -ErrorAction Stop | Out-Null
+        } catch { Log "Run list: $_" }
         try {
             $st = [Environment]::GetFolderPath('Startup')
-            if ($st) {
-                $l = Join-Path $st 'AI Dock.lnk'
-                if (-not [System.IO.File]::Exists($l)) {
-                    $sc = $ws.CreateShortcut($l)
-                    $sc.TargetPath = $wscript; $sc.Arguments = "`"$Launcher`""; $sc.WorkingDirectory = $Here
-                    $sc.Save()
-                }
-            }
-        } catch { Add-Content -Path $LogFile -Value ("[{0}] Startup folder: {1}" -f (Get-Date), $_) }
+            if ($st) { Set-Lnk (Join-Path $st 'AI Dock.lnk') }
+        } catch { Log "Startup folder: $_" }
     }
 }
 
@@ -745,7 +788,7 @@ $win.Add_Loaded({
             $script:SetupDone = $true
             Step 'setting up Start menu entry and start at log-in (in the background)'
             $bg = [PowerShell]::Create()
-            [void]$bg.AddScript($SetupScript).AddArgument($Launcher).AddArgument($Here).AddArgument((Test-Path -LiteralPath $NoStartFile)).AddArgument($LogFile)
+            [void]$bg.AddScript($SetupScript).AddArgument($Launcher).AddArgument($Here).AddArgument((Test-Path -LiteralPath $NoStartFile)).AddArgument($LogFile).AddArgument($LauncherText)
             [void]$bg.BeginInvoke()
         }
         Step 'all done - you can leave this window open or close it (closing it closes the dock)'
