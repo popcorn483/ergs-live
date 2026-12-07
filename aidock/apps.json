@@ -2,7 +2,7 @@
   { "name": "Claude",     "label": "Cl",  "url": "https://claude.ai",                "group": "Chat",     "color": "#FF8A5B" },
   { "name": "ChatGPT",    "label": "GPT", "url": "https://chatgpt.com",              "group": "Chat",     "color": "#19E3A1" },
   { "name": "Gemini",     "label": "Gem", "url": "https://gemini.google.com",        "group": "Chat",     "color": "#4D9DFF" },
-  { "name": "Copilot",    "label": "Co",  "url": "https://copilot.microsoft.com",    "group": "Chat",     "color": "#00E5FF" },
+  { "name": "Copilot",    "label": "Co",  "url": "https://copilot.cloud.microsoft/home?lhredirected=1&es=AutoSignIn",    "group": "Chat",     "color": "#00E5FF" },
   { "name": "NotebookLM", "label": "NLM", "url": "https://notebooklm.google.com",    "group": "Research", "color": "#B388FF" },
   { "name": "Perplexity", "label": "Px",  "url": "https://www.perplexity.ai",        "group": "Research", "color": "#9FB3C8" },
   { "name": "Canva",      "label": "Cv",  "url": "https://www.canva.com",            "group": "Create",   "color": "#FF4F9A" },

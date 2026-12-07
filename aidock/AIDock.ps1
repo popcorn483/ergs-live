@@ -11,7 +11,7 @@ $LogFile    = Join-Path $Here 'error.log'
 $StartupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'AI Dock.lnk'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.0.0'
+$Version    = '1.0.1'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 function Set-Startup([bool]$On) {
@@ -113,6 +113,16 @@ function Get-Apps {
         [void][System.Windows.MessageBox]::Show("apps.json has a mistake in it, so it couldn't be read.`n`n$($_.Exception.Message)", 'AI Dock')
         return @()
     }
+}
+# One-off fixes to the user's app list, applied after an update
+function Update-AppList {
+    $apps = @(Get-Apps); $changed = $false
+    foreach ($a in $apps) {
+        if ([string]$a.url -match '^https?://copilot\.microsoft\.com/?$') {
+            $a.url = 'https://copilot.cloud.microsoft/home?lhredirected=1&es=AutoSignIn'; $changed = $true
+        }
+    }
+    if ($changed) { Save-Apps $apps }
 }
 function Get-Group($a) { if ($a.group) { ([string]$a.group).Trim() } else { 'Apps' } }
 function Get-Label($a) {
@@ -520,6 +530,7 @@ $timer.Start()
 $clock.Text = (Get-Date).ToString('HH:mm:ss')
 $dateTxt.Text = (Get-Date).ToString('ddd dd MMM').ToUpper()
 
+Update-AppList
 Build-Dock
 
 $app = New-Object System.Windows.Application
