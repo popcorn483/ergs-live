@@ -3,11 +3,15 @@
 # Idle = no animation (near-zero CPU). Hover = it wakes up and animates.
 # Apps are listed in apps.json next to this file. "match" finds your installed app shortcut.
 
-param([switch]$SetStartup, [switch]$RemoveStartup, [switch]$Uninstall)
+param([switch]$SetStartup, [switch]$RemoveStartup, [switch]$Uninstall, [switch]$Trace)
+
+function Step([string]$m) { if ($Trace) { Write-Host (' {0:HH:mm:ss}  {1}' -f (Get-Date), $m) } }
+Step 'starting'
 
 trap {
     $lf = if ($LogFile) { $LogFile } else { Join-Path $env:TEMP 'AIDock-error.log' }
     try { Add-Content -Path $lf -Value ("[{0}] {1} {2}" -f (Get-Date), $_, $_.InvocationInfo.PositionMessage) } catch {}
+    if ($Trace) { Write-Host (" ERROR: {0}`n{1}" -f $_, $_.InvocationInfo.PositionMessage) -ForegroundColor Red }
     continue
 }
 
@@ -27,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.7'
+$Version    = '1.1.8'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -108,7 +112,8 @@ if ($Uninstall) {
 }
 
 $mutex = New-Object System.Threading.Mutex($false, 'Local\AIDock_SingleInstance')
-if (-not $mutex.WaitOne(0)) { exit }
+if (-not $mutex.WaitOne(0)) { Step 'another copy of AI Dock is already running - stopping'; exit }
+Step 'loading Windows display libraries'
 try { Set-Content -LiteralPath $PidFile -Value $PID -ErrorAction Stop } catch {}
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Microsoft.VisualBasic
@@ -122,6 +127,7 @@ public static class DockNative {
 }
 "@
 
+Step 'libraries loaded'
 # ---------- look ----------
 $Cyan   = '#00E5FF'
 $Violet = '#7C4DFF'
@@ -549,7 +555,9 @@ function New-Tile($app) {
 
 function Build-Dock {
     $list.Children.Clear()
+    Step 'looking for installed app shortcuts (desktop + Start menu)'
     Find-Shortcuts
+    Step ("found {0} shortcuts" -f $script:Shortcuts.Count)
     $apps = @(Get-Apps)
     if ($apps.Count -eq 0) {
         $empty = Txt "NO APPS`nPRESS +" 9 $Dim
@@ -564,6 +572,7 @@ function Build-Dock {
         $h.Opacity = 0.7; $h.Margin = Thick 0 9 0 0
         [void]$list.Children.Add($h)
         foreach ($a in @($apps | Where-Object { (Get-Group $_) -eq $g })) {
+            Step ("tile: " + $a.name)
             $t = New-Tile $a
             $t.Opacity = 0
             [void]$list.Children.Add($t)
@@ -666,6 +675,7 @@ $win.Add_SourceInitialized({
 $win.Add_SizeChanged({ Place-Dock })
 $win.Add_Activated({ Send-ToBottom })
 $win.Add_Loaded({
+    Step ("dock on screen at x={0} y={1}" -f [int]$win.Left, [int]$win.Top)
     Place-Dock
     Send-ToBottom
     Wake-Dock
@@ -674,8 +684,10 @@ $win.Add_Loaded({
     $menuTimer.Interval = [TimeSpan]::FromSeconds(8)
     $menuTimer.Add_Tick({ param($s, $e)
         $s.Stop()
-        [void](Set-MenuShortcut)
-        if (-not (Test-Path -LiteralPath $NoStartFile)) { [void](Set-Startup $true) }
+        Step 'adding Start menu entry'
+        Step ("  Start menu: " + (Set-MenuShortcut))
+        if (-not (Test-Path -LiteralPath $NoStartFile)) { Step ("  start at log-in: " + (Set-Startup $true)) }
+        Step 'all done - you can leave this window open or close it (closing it closes the dock)'
     })
     $menuTimer.Start()
 })
@@ -734,8 +746,10 @@ $timer.Start()
 $clock.Text = (Get-Date).ToString('HH:mm')
 $dateTxt.Text = (Get-Date).ToString('ddd dd MMM').ToUpper()
 
+Step 'checking app list'
 Update-AppList
 Build-Dock
+Step 'showing the dock'
 
 $app = New-Object System.Windows.Application
 $app.ShutdownMode = 'OnMainWindowClose'
