@@ -19,11 +19,32 @@ $LogFile    = Join-Path $Here 'error.log'
 $StartupDir = [Environment]::GetFolderPath('Startup')
 if (-not $StartupDir) { $StartupDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup' }
 $StartupLnk = Join-Path $StartupDir 'AI Dock.lnk'
+$MenuDir    = [Environment]::GetFolderPath('Programs')
+if (-not $MenuDir) { $MenuDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs' }
+$MenuLnk    = Join-Path $MenuDir 'AI Dock.lnk'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.2'
+$Version    = '1.1.3'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
+
+# Start menu entry, so the dock can be reopened after you close it
+function Set-MenuShortcut([bool]$On = $true) {
+    try {
+        if (-not $On) { if (Test-Path -LiteralPath $MenuLnk) { Remove-Item -LiteralPath $MenuLnk -Force }; return $true }
+        if (Test-Path -LiteralPath $MenuLnk) { return $true }
+        if (-not (Test-Path -LiteralPath $MenuDir)) { New-Item -ItemType Directory -Path $MenuDir -Force -ErrorAction Stop | Out-Null }
+        $ws = New-Object -ComObject WScript.Shell
+        $m = $ws.CreateShortcut($MenuLnk)
+        $m.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
+        $m.Arguments = "`"$Launcher`""
+        $m.WorkingDirectory = $Here
+        $m.IconLocation = (Join-Path $env:WINDIR 'System32\shell32.dll') + ',12'
+        $m.Description = 'Open AI Dock'
+        $m.Save()
+        return (Test-Path -LiteralPath $MenuLnk)
+    } catch { return $false }
+}
 
 # Start at log-in: a Startup-folder shortcut, or the registry Run key if the folder is locked (e.g. C2k)
 function Test-Startup {
@@ -57,6 +78,8 @@ function Set-Startup([bool]$On) {
 
 if ($SetStartup) {
     $how = Set-Startup $true
+    if (Set-MenuShortcut) { Write-Host " Start menu: 'AI Dock' added (use it to reopen the dock after closing it)" -ForegroundColor Green }
+    else { Write-Host " Couldn't add a Start menu entry on this computer." -ForegroundColor Yellow }
     if ($how) { Write-Host " Start at log-in: ON ($how)" -ForegroundColor Green }
     else { Write-Host " Couldn't set AI Dock to start at log-in on this computer (it may be blocked). You can still run it from the AI Dock shortcut." -ForegroundColor Yellow }
     exit
@@ -64,6 +87,7 @@ if ($SetStartup) {
 if ($RemoveStartup) { [void](Set-Startup $false); exit }
 if ($Uninstall) {
     [void](Set-Startup $false)
+    [void](Set-MenuShortcut $false)
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
         Where-Object { $_.CommandLine -like '*AIDock.ps1*' -and $_.ProcessId -ne $PID } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -688,6 +712,7 @@ $timer.Start()
 $clock.Text = (Get-Date).ToString('HH:mm')
 $dateTxt.Text = (Get-Date).ToString('ddd dd MMM').ToUpper()
 
+[void](Set-MenuShortcut)
 Update-AppList
 Build-Dock
 

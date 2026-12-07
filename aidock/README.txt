@@ -16,6 +16,8 @@ Using it
   "match" is part of the installed shortcut's name.
   After editing, choose Reload apps.
 
+If you close the dock, reopen it from the Start menu: search for "AI Dock".
+
 It sits behind your windows on the desktop, like a sticky note, with no taskbar icon.
 Win+D (show desktop) hides it like everything else; press Win+D again to bring it back.
 
