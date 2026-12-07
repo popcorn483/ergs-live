@@ -31,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.3.0'
+$Version    = '1.3.1'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -142,7 +142,7 @@ $MyApps = @(
     [pscustomobject]@{ name = 'ERGS Rugby Live';           label = 'RL';  url = 'https://popcorn483.github.io/ergs-live/';             group = 'My apps'; color = '#FF4F5E'; match = 'Rugby Live' },
     [pscustomobject]@{ name = "Mr B's CTF Practice";       label = 'CTF'; url = 'https://popcorn483.github.io/MrButlersCTF/';          group = 'My apps'; color = '#19E3A1'; match = 'CTF Practice' },
     [pscustomobject]@{ name = 'The Glitch Protocol';       label = 'GP';  url = 'https://popcorn483.github.io/GlitchProtocol/';        group = 'My apps'; color = '#B388FF'; match = 'Glitch Protocol' },
-    [pscustomobject]@{ name = 'Snowball Showdown';         label = 'SS';  url = 'https://popcorn483.github.io/ergs-christmas/';        group = 'My apps'; color = '#4D9DFF'; match = 'Snowball' },
+    [pscustomobject]@{ name = 'ERGS Showdown';             label = 'SS';  url = 'https://popcorn483.github.io/ergs-showdown/';        group = 'My apps'; color = '#4D9DFF'; match = 'Showdown' },
     [pscustomobject]@{ name = 'C# Academy';                label = 'C#';  url = 'https://popcorn483.github.io/mrbutler/';              group = 'My apps'; color = '#FF4F9A'; match = 'C# Academy' },
     [pscustomobject]@{ name = 'Mr Butler | Popcorn';       label = 'MrB'; url = 'https://popcorn483.github.io/';                       group = 'My apps'; color = '#9FB3C8'; match = 'Popcorn' }
 )
@@ -234,6 +234,17 @@ function Update-AppList {
     if ($done -notcontains 'no-imc-1') {
         $apps = @($apps | Where-Object { [string]$_.url -notmatch 'popcorn483\.github\.io/imc' })
         Add-Content -Path $MigFile -Value 'no-imc-1'
+        $changed = $true
+    }
+    if ($done -notcontains 'showdown-1') {
+        foreach ($x in $apps) {
+            if ([string]$x.url -match 'popcorn483\.github\.io/ergs-christmas') {
+                $x.url = 'https://popcorn483.github.io/ergs-showdown/'
+                if ([string]$x.name -eq 'Snowball Showdown') { $x.name = 'ERGS Showdown' }
+                if ($x.PSObject.Properties['match'] -and [string]$x.match -eq 'Snowball') { $x.match = 'Showdown' }
+            }
+        }
+        Add-Content -Path $MigFile -Value 'showdown-1'
         $changed = $true
     }
     if ($changed) { Save-Apps $apps }

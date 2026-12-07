@@ -40,12 +40,12 @@
     "match": "Glitch Protocol"
   },
   {
-    "name": "Snowball Showdown",
+    "name": "ERGS Showdown",
     "label": "SS",
-    "url": "https://popcorn483.github.io/ergs-christmas/",
+    "url": "https://popcorn483.github.io/ergs-showdown/",
     "group": "My apps",
     "color": "#4D9DFF",
-    "match": "Snowball"
+    "match": "Showdown"
   },
   {
     "name": "C# Academy",
