@@ -13,7 +13,7 @@ copy /y "%~dp0Start-AIDock.vbs" "%DEST%\" >nul
 if not exist "%DEST%\apps.json" copy /y "%~dp0apps.json" "%DEST%\" >nul
 echo  [3/4] Setting AI Dock to start when you log in...
 reg add "%RUN%" /v AIDock /t REG_SZ /d "\"%SystemRoot%\System32\wscript.exe\" \"%DEST%\Start-AIDock.vbs\"" /f >nul 2>&1
-if errorlevel 1 (echo        Could not set start at log-in on this computer.) else (echo        Start at log-in: ON)
+if errorlevel 1 (echo        The dock will set this up itself once it is running.) else (echo        Start at log-in: ON)
 echo  [4/4] Starting the dock...
 start "" "%SystemRoot%\System32\wscript.exe" "%DEST%\Start-AIDock.vbs"
 echo.

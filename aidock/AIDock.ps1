@@ -23,10 +23,11 @@ $StartupLnk = Join-Path $StartupDir 'AI Dock.lnk'
 $MenuDir    = [Environment]::GetFolderPath('Programs')
 if (-not $MenuDir) { $MenuDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs' }
 $MenuLnk    = Join-Path $MenuDir 'AI Dock.lnk'
+$NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.6'
+$Version    = '1.1.7'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -55,22 +56,29 @@ function Test-Startup {
 function Set-Startup([bool]$On) {
     $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
     if ($On) {
+        Remove-Item -LiteralPath $NoStartFile -Force -ErrorAction SilentlyContinue
+        $ways = @()
+        # both ways at once: whichever the school PC honours wins (the dock only ever runs once)
         try {
             New-ItemProperty -Path $RunKey -Name 'AIDock' -Value "`"$wscript`" `"$Launcher`"" -PropertyType String -Force -ErrorAction Stop | Out-Null
-            return 'Windows Run list'
+            $ways += 'Run list'
         } catch {}
         try {
-            $ws = New-Object -ComObject WScript.Shell
-            $s = $ws.CreateShortcut($StartupLnk)
-            $s.TargetPath = $wscript
-            $s.Arguments = "`"$Launcher`""
-            $s.WorkingDirectory = $Here
-            $s.Save()
-            return 'Startup folder'
-        } catch { return $null }
+            if (-not (Test-Path -LiteralPath $StartupLnk)) {
+                $ws = New-Object -ComObject WScript.Shell
+                $sc = $ws.CreateShortcut($StartupLnk)
+                $sc.TargetPath = $wscript
+                $sc.Arguments = "`"$Launcher`""
+                $sc.WorkingDirectory = $Here
+                $sc.Save()
+            }
+            if (Test-Path -LiteralPath $StartupLnk) { $ways += 'Startup folder' }
+        } catch {}
+        if ($ways.Count) { return ($ways -join ' + ') } else { return $null }
     } else {
         try { Remove-ItemProperty -Path $RunKey -Name 'AIDock' -ErrorAction Stop } catch {}
         try { if (Test-Path -LiteralPath $StartupLnk) { Remove-Item -LiteralPath $StartupLnk -Force } } catch {}
+        try { Set-Content -LiteralPath $NoStartFile -Value 'off' } catch {}
         return 'off'
     }
 }
@@ -664,7 +672,11 @@ $win.Add_Loaded({
     $sleepTimer.Start()
     $menuTimer = New-Object System.Windows.Threading.DispatcherTimer
     $menuTimer.Interval = [TimeSpan]::FromSeconds(8)
-    $menuTimer.Add_Tick({ param($s, $e) $s.Stop(); [void](Set-MenuShortcut) })
+    $menuTimer.Add_Tick({ param($s, $e)
+        $s.Stop()
+        [void](Set-MenuShortcut)
+        if (-not (Test-Path -LiteralPath $NoStartFile)) { [void](Set-Startup $true) }
+    })
     $menuTimer.Start()
 })
 
