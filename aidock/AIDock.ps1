@@ -26,7 +26,7 @@ $MenuLnk    = Join-Path $MenuDir 'AI Dock.lnk'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.4'
+$Version    = '1.1.5'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -97,13 +97,6 @@ if ($Uninstall) {
             if ($p.ProcessName -eq 'powershell' -and $old -ne $PID) { Stop-Process -Id $old -Force }
         } catch {}
         Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
-    } else {
-        # older versions had no saved id: ask Windows, but give up after a few seconds
-        try {
-            Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 5 -ErrorAction Stop |
-                Where-Object { $_.CommandLine -like '*AIDock.ps1*' -and $_.ProcessId -ne $PID } |
-                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-        } catch {}
     }
     exit
 }
