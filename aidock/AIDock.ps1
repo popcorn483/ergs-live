@@ -26,7 +26,7 @@ $MenuLnk    = Join-Path $MenuDir 'AI Dock.lnk'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.5'
+$Version    = '1.1.6'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -49,30 +49,28 @@ function Set-MenuShortcut([bool]$On = $true) {
 
 # Start at log-in: a Startup-folder shortcut, or the registry Run key if the folder is locked (e.g. C2k)
 function Test-Startup {
-    if (Test-Path -LiteralPath $StartupLnk) { return $true }
-    try { return [bool](Get-ItemProperty -Path $RunKey -Name 'AIDock' -ErrorAction Stop) } catch { return $false }
+    try { if (Get-ItemProperty -Path $RunKey -Name 'AIDock' -ErrorAction Stop) { return $true } } catch {}
+    return (Test-Path -LiteralPath $StartupLnk)
 }
 function Set-Startup([bool]$On) {
     $wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
     if ($On) {
         try {
-            if (-not (Test-Path -LiteralPath $StartupDir)) { New-Item -ItemType Directory -Path $StartupDir -Force -ErrorAction Stop | Out-Null }
+            New-ItemProperty -Path $RunKey -Name 'AIDock' -Value "`"$wscript`" `"$Launcher`"" -PropertyType String -Force -ErrorAction Stop | Out-Null
+            return 'Windows Run list'
+        } catch {}
+        try {
             $ws = New-Object -ComObject WScript.Shell
             $s = $ws.CreateShortcut($StartupLnk)
             $s.TargetPath = $wscript
             $s.Arguments = "`"$Launcher`""
             $s.WorkingDirectory = $Here
-            $s.Description = 'AI Dock'
             $s.Save()
-            if (Test-Path -LiteralPath $StartupLnk) { return 'Startup folder' }
-        } catch {}
-        try {
-            New-ItemProperty -Path $RunKey -Name 'AIDock' -Value "`"$wscript`" `"$Launcher`"" -PropertyType String -Force -ErrorAction Stop | Out-Null
-            return 'Windows Run list'
+            return 'Startup folder'
         } catch { return $null }
     } else {
-        try { if (Test-Path -LiteralPath $StartupLnk) { Remove-Item -LiteralPath $StartupLnk -Force } } catch {}
         try { Remove-ItemProperty -Path $RunKey -Name 'AIDock' -ErrorAction Stop } catch {}
+        try { if (Test-Path -LiteralPath $StartupLnk) { Remove-Item -LiteralPath $StartupLnk -Force } } catch {}
         return 'off'
     }
 }
@@ -664,6 +662,10 @@ $win.Add_Loaded({
     Send-ToBottom
     Wake-Dock
     $sleepTimer.Start()
+    $menuTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $menuTimer.Interval = [TimeSpan]::FromSeconds(8)
+    $menuTimer.Add_Tick({ param($s, $e) $s.Stop(); [void](Set-MenuShortcut) })
+    $menuTimer.Start()
 })
 
 # ---------- auto-update ----------
@@ -720,7 +722,6 @@ $timer.Start()
 $clock.Text = (Get-Date).ToString('HH:mm')
 $dateTxt.Text = (Get-Date).ToString('ddd dd MMM').ToUpper()
 
-[void](Set-MenuShortcut)
 Update-AppList
 Build-Dock
 
