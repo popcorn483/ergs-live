@@ -1,17 +1,19 @@
-﻿# AI Dock - an animated launcher strip that sits on the right-hand side of the main screen.
+﻿﻿# AI Dock - a lightweight launcher strip on the right-hand side of the main screen.
 # Lives on the desktop layer (behind your windows), no taskbar icon, starts when you log in.
-# Apps are listed in apps.json next to this file.
+# Idle = no animation (near-zero CPU). Hover = it wakes up and animates.
+# Apps are listed in apps.json next to this file. "match" finds your installed app shortcut.
 
 param([switch]$SetStartup, [switch]$RemoveStartup, [switch]$Uninstall)
 
 $Here       = Split-Path -Parent $MyInvocation.MyCommand.Path
 $AppsFile   = Join-Path $Here 'apps.json'
+$MigFile    = Join-Path $Here 'applied.txt'
 $Launcher   = Join-Path $Here 'Start-AIDock.vbs'
 $LogFile    = Join-Path $Here 'error.log'
 $StartupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'AI Dock.lnk'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.0.1'
+$Version    = '1.1.0'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 function Set-Startup([bool]$On) {
@@ -40,7 +42,6 @@ if ($Uninstall) {
 
 trap { Add-Content -Path $LogFile -Value ("[{0}] {1}" -f (Get-Date), $_); continue }
 
-# Only one dock at a time
 $mutex = New-Object System.Threading.Mutex($false, 'Local\AIDock_SingleInstance')
 if (-not $mutex.WaitOne(0)) { exit }
 
@@ -51,6 +52,7 @@ public static class DockNative {
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v);
+  [DllImport("psapi.dll")]  public static extern bool EmptyWorkingSet(IntPtr h);
 }
 "@
 
@@ -59,15 +61,27 @@ $Cyan   = '#00E5FF'
 $Violet = '#7C4DFF'
 $Ink    = '#D8F6FF'
 $Dim    = '#6C8A99'
-$Palette = @('#FF8A5B', '#19E3A1', '#4D9DFF', '#00E5FF', '#B388FF', '#9FB3C8', '#FF4F9A', '#FFC23D')
+$Palette = @('#00E5FF', '#FFC23D', '#FF4F5E', '#19E3A1', '#B388FF', '#4D9DFF', '#FF8A5B', '#FF4F9A')
 $Mono   = New-Object System.Windows.Media.FontFamily 'Consolas'
-$bc     = New-Object System.Windows.Media.BrushConverter
+$CopilotUrl = 'https://copilot.cloud.microsoft/home?lhredirected=1&es=AutoSignIn'
+$MyApps = @(
+    [pscustomobject]@{ name = "Mr B's Digital Technology"; label = 'DT';  url = 'https://popcorn483.github.io/ergsDigitalTechnology/'; group = 'My apps'; color = '#00E5FF'; match = 'Digital Technology' },
+    [pscustomobject]@{ name = 'ERGS Digital Skills & AI';  label = 'AI';  url = 'https://popcorn483.github.io/ergs-ai/';               group = 'My apps'; color = '#FFC23D'; match = 'Digital Skills' },
+    [pscustomobject]@{ name = 'ERGS Rugby Live';           label = 'RL';  url = 'https://popcorn483.github.io/ergs-live/';             group = 'My apps'; color = '#FF4F5E'; match = 'Rugby Live' },
+    [pscustomobject]@{ name = "Mr B's CTF Practice";       label = 'CTF'; url = 'https://popcorn483.github.io/MrButlersCTF/';          group = 'My apps'; color = '#19E3A1'; match = 'CTF Practice' },
+    [pscustomobject]@{ name = 'The Glitch Protocol';       label = 'GP';  url = 'https://popcorn483.github.io/GlitchProtocol/';        group = 'My apps'; color = '#B388FF'; match = 'Glitch Protocol' },
+    [pscustomobject]@{ name = 'Snowball Showdown';         label = 'SS';  url = 'https://popcorn483.github.io/ergs-christmas/';        group = 'My apps'; color = '#4D9DFF'; match = 'Snowball' },
+    [pscustomobject]@{ name = 'IMC Hub';                   label = 'IMC'; url = 'https://popcorn483.github.io/imc/';                   group = 'My apps'; color = '#FF8A5B'; match = 'IMC Hub' },
+    [pscustomobject]@{ name = 'C# Academy';                label = 'C#';  url = 'https://popcorn483.github.io/mrbutler/';              group = 'My apps'; color = '#FF4F9A'; match = 'C# Academy' },
+    [pscustomobject]@{ name = 'Mr Butler | Popcorn';       label = 'MrB'; url = 'https://popcorn483.github.io/';                       group = 'My apps'; color = '#9FB3C8'; match = 'Popcorn' }
+)
 
 function Clr([string]$hex) {
     try { [System.Windows.Media.ColorConverter]::ConvertFromString($hex) } catch { [System.Windows.Media.Color]::FromRgb(0, 229, 255) }
 }
 function Fade([string]$hex, [byte]$a) { $c = Clr $hex; [System.Windows.Media.Color]::FromArgb($a, $c.R, $c.G, $c.B) }
-function Br([string]$hex) { New-Object System.Windows.Media.SolidColorBrush (Clr $hex) }
+function Br([string]$hex) { $b = New-Object System.Windows.Media.SolidColorBrush (Clr $hex); $b.Freeze(); $b }
+function BrA([string]$hex, [byte]$a) { $b = New-Object System.Windows.Media.SolidColorBrush (Fade $hex $a); $b.Freeze(); $b }
 function Thick($l, $t, $r, $b) { New-Object System.Windows.Thickness $l, $t, $r, $b }
 
 function Txt([string]$s, [double]$size, [string]$hex, [switch]$Bold) {
@@ -79,7 +93,7 @@ function Txt([string]$s, [double]$size, [string]$hex, [switch]$Bold) {
 }
 
 function Anim {
-    param([double]$To, [double]$Sec, $From = $null, [double]$Delay = 0, [switch]$Loop, [switch]$Bounce, [switch]$Linear)
+    param([double]$To, [double]$Sec, $From = $null, [double]$Delay = 0, [switch]$Loop, [switch]$Bounce, [switch]$Linear, [int]$Fps = 30)
     $a = New-Object System.Windows.Media.Animation.DoubleAnimation
     $a.To = $To
     if ($null -ne $From) { $a.From = [double]$From }
@@ -90,6 +104,8 @@ function Anim {
     if (-not $Linear) {
         $e = New-Object System.Windows.Media.Animation.SineEase; $e.EasingMode = 'EaseInOut'; $a.EasingFunction = $e
     }
+    [System.Windows.Media.Animation.Timeline]::SetDesiredFrameRate($a, $Fps)
+    $a.Freeze()
     return $a
 }
 $OpacityP = [System.Windows.UIElement]::OpacityProperty
@@ -97,8 +113,13 @@ $ScaleXP  = [System.Windows.Media.ScaleTransform]::ScaleXProperty
 $ScaleYP  = [System.Windows.Media.ScaleTransform]::ScaleYProperty
 $TransXP  = [System.Windows.Media.TranslateTransform]::XProperty
 $TransYP  = [System.Windows.Media.TranslateTransform]::YProperty
-$FxOpP    = [System.Windows.Media.Effects.DropShadowEffect]::OpacityProperty
-$FxBlurP  = [System.Windows.Media.Effects.DropShadowEffect]::BlurRadiusProperty
+$OffsetP  = [System.Windows.Media.GradientStop]::OffsetProperty
+
+function Trim-Memory {
+    [System.GC]::Collect()
+    [System.GC]::WaitForPendingFinalizers()
+    try { [void][DockNative]::EmptyWorkingSet([System.Diagnostics.Process]::GetCurrentProcess().Handle) } catch {}
+}
 
 # ---------- apps ----------
 function Save-Apps($list) {
@@ -114,16 +135,6 @@ function Get-Apps {
         return @()
     }
 }
-# One-off fixes to the user's app list, applied after an update
-function Update-AppList {
-    $apps = @(Get-Apps); $changed = $false
-    foreach ($a in $apps) {
-        if ([string]$a.url -match '^https?://copilot\.microsoft\.com/?$') {
-            $a.url = 'https://copilot.cloud.microsoft/home?lhredirected=1&es=AutoSignIn'; $changed = $true
-        }
-    }
-    if ($changed) { Save-Apps $apps }
-}
 function Get-Group($a) { if ($a.group) { ([string]$a.group).Trim() } else { 'Apps' } }
 function Get-Label($a) {
     if ($a.label) { return ([string]$a.label) }
@@ -134,16 +145,68 @@ function Get-Label($a) {
     return $n
 }
 
+# One-off changes to the user's own app list, applied once after an update
+function Update-AppList {
+    $done = @(); if (Test-Path $MigFile) { $done = @(Get-Content $MigFile) }
+    $apps = @(Get-Apps); $changed = $false
+    foreach ($a in $apps) {
+        if ([string]$a.url -match '^https?://copilot\.microsoft\.com/?$') { $a.url = $CopilotUrl; $changed = $true }
+    }
+    if ($done -notcontains 'my-apps-1') {
+        $apps = @($apps | Where-Object { [string]$_.url -notmatch '(claude\.ai|chatgpt\.com|perplexity\.ai|canva\.com|gamma\.app)' })
+        $have = @($apps | ForEach-Object { ([string]$_.url).TrimEnd('/').ToLower() })
+        $new  = @($MyApps | Where-Object { $have -notcontains $_.url.TrimEnd('/').ToLower() })
+        $apps = @($new) + @($apps)
+        Add-Content -Path $MigFile -Value 'my-apps-1'
+        $changed = $true
+    }
+    if ($changed) { Save-Apps $apps }
+}
+
+# Installed app shortcuts (desktop + Start menu), so tiles open the app window, not a browser tab
+$script:Wsh = New-Object -ComObject WScript.Shell
+$script:Shortcuts = @()
+function Find-Shortcuts {
+    $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'),
+              [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('CommonPrograms')) |
+            Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    $script:Shortcuts = @(foreach ($d in $dirs) { Get-ChildItem -LiteralPath $d -Filter *.lnk -Recurse -ErrorAction SilentlyContinue })
+}
+function Find-AppShortcut($app) {
+    $m = [string]$app.match
+    if (-not $m) { return $null }
+    $m = [System.Management.Automation.WildcardPattern]::Escape($m)
+    return ($script:Shortcuts | Where-Object { $_.BaseName -like "*$m*" } | Select-Object -First 1)
+}
+function Get-IconImage([string]$path) {
+    try {
+        if (-not $path -or -not (Test-Path -LiteralPath $path)) { return $null }
+        if ($path -notmatch '\.(ico|png|jpg|jpeg|bmp)$') { return $null }
+        $dec = [System.Windows.Media.Imaging.BitmapDecoder]::Create((New-Object System.Uri $path), 'None', 'OnLoad')
+        $f = $dec.Frames | Where-Object { $_.PixelWidth -le 128 } | Sort-Object PixelWidth -Descending | Select-Object -First 1
+        if (-not $f) { $f = $dec.Frames[0] }
+        $f.Freeze()
+        return $f
+    } catch { return $null }
+}
+function Get-ShortcutIcon($lnk) {
+    try {
+        $loc = [string]$script:Wsh.CreateShortcut($lnk.FullName).IconLocation
+        if ($loc -match '^(.*?),\s*-?\d+$') { $loc = $Matches[1] }
+        return (Get-IconImage ([Environment]::ExpandEnvironmentVariables($loc)))
+    } catch { return $null }
+}
+
 function Add-App {
-    $name = [Microsoft.VisualBasic.Interaction]::InputBox('App name (e.g. ChatGPT):', 'AI Dock - add app')
+    $name = [Microsoft.VisualBasic.Interaction]::InputBox('App name (as it appears on your installed shortcut):', 'AI Dock - add app')
     if (-not $name.Trim()) { return }
-    $url = [Microsoft.VisualBasic.Interaction]::InputBox("Web address for $name (e.g. chatgpt.com):", 'AI Dock - add app')
+    $url = [Microsoft.VisualBasic.Interaction]::InputBox("Web address for $name (used if no installed app is found):", 'AI Dock - add app')
     if (-not $url.Trim()) { return }
     if ($url -notmatch '^[a-z]+://') { $url = 'https://' + $url.Trim() }
-    $group = [Microsoft.VisualBasic.Interaction]::InputBox('Group (e.g. Chat, Research, Create):', 'AI Dock - add app', 'Apps')
+    $group = [Microsoft.VisualBasic.Interaction]::InputBox('Group (e.g. My apps, Chat):', 'AI Dock - add app', 'My apps')
     if (-not $group.Trim()) { $group = 'Apps' }
     $apps = @(Get-Apps)
-    $apps += [pscustomobject]@{ name = $name.Trim(); url = $url.Trim(); group = $group.Trim(); color = $Palette[$apps.Count % $Palette.Count] }
+    $apps += [pscustomobject]@{ name = $name.Trim(); url = $url.Trim(); group = $group.Trim(); color = $Palette[$apps.Count % $Palette.Count]; match = $name.Trim() }
     Save-Apps $apps
     Build-Dock
 }
@@ -167,22 +230,23 @@ $win.WindowStartupLocation = 'Manual'
 $win.Left = -2000; $win.Top = 0
 
 $root = New-Object System.Windows.Controls.Grid
-$root.Margin = Thick 18 18 18 18
-$root.Width = 96
+$root.Margin = Thick 8 8 8 8
+$root.Width = 92
 
-# pulsing neon glow behind the panel
-$glow = New-Object System.Windows.Controls.Border
-$glow.CornerRadius = New-Object System.Windows.CornerRadius 14
-$glow.Background = Br '#05080D'
-$glowFx = New-Object System.Windows.Media.Effects.DropShadowEffect
-$glowFx.Color = Clr $Cyan; $glowFx.BlurRadius = 20; $glowFx.ShadowDepth = 0; $glowFx.Opacity = 0.5
-$glow.Effect = $glowFx
+# neon halo (a plain outline - no blur effects, so it costs almost nothing)
+$halo = New-Object System.Windows.Controls.Border
+$halo.CornerRadius = New-Object System.Windows.CornerRadius 17
+$halo.BorderThickness = Thick 2 2 2 2
+$halo.BorderBrush = BrA $Cyan 120
+$halo.Margin = Thick -4 -4 -4 -4
+$halo.Opacity = 0.25
+$halo.IsHitTestVisible = $false
 
-# the panel
 $panel = New-Object System.Windows.Controls.Border
 $panel.CornerRadius = New-Object System.Windows.CornerRadius 14
 $panel.BorderThickness = Thick 1.3 1.3 1.3 1.3
 $bg = New-Object System.Windows.Media.LinearGradientBrush ((Fade '#0B1624' 245), (Fade '#05070C' 245), 90.0)
+$bg.Freeze()
 $panel.Background = $bg
 $edge = New-Object System.Windows.Media.LinearGradientBrush
 $edge.StartPoint = New-Object System.Windows.Point 0, 0
@@ -197,37 +261,40 @@ $panel.BorderBrush = $edge
 $layers = New-Object System.Windows.Controls.Grid
 $layers.Add_SizeChanged({
     $r = New-Object System.Windows.Rect 0, 0, $layers.ActualWidth, $layers.ActualHeight
-    $layers.Clip = New-Object System.Windows.Media.RectangleGeometry -ArgumentList $r, 13, 13
+    $g = New-Object System.Windows.Media.RectangleGeometry -ArgumentList $r, 13, 13
+    $g.Freeze()
+    $layers.Clip = $g
 })
 
-# drifting circuit grid
+# static circuit grid
 $gd = New-Object System.Windows.Media.GeometryDrawing
 $gd.Geometry = [System.Windows.Media.Geometry]::Parse('M0,0 L0,14 M0,0 L14,0')
-$gd.Pen = New-Object System.Windows.Media.Pen ((New-Object System.Windows.Media.SolidColorBrush (Fade $Cyan 20)), 1)
+$gd.Pen = New-Object System.Windows.Media.Pen ((BrA $Cyan 18), 1)
 $gridBrush = New-Object System.Windows.Media.DrawingBrush $gd
 $gridBrush.TileMode = 'Tile'
 $gridBrush.Viewport = New-Object System.Windows.Rect 0, 0, 14, 14
 $gridBrush.ViewportUnits = 'Absolute'
 $gridBrush.Viewbox = New-Object System.Windows.Rect 0, 0, 14, 14
 $gridBrush.ViewboxUnits = 'Absolute'
-$gridMove = New-Object System.Windows.Media.TranslateTransform 0, 0
-$gridBrush.Transform = $gridMove
+$gridBrush.Freeze()
 $gridRect = New-Object System.Windows.Shapes.Rectangle
 $gridRect.Fill = $gridBrush
 $gridRect.IsHitTestVisible = $false
 [void]$layers.Children.Add($gridRect)
 
-# scanning beam
+# scanning beam (only while awake)
 $scan = New-Object System.Windows.Shapes.Rectangle
 $scan.Height = 46
 $scan.VerticalAlignment = 'Top'
 $scan.IsHitTestVisible = $false
+$scan.Visibility = 'Collapsed'
 $sb = New-Object System.Windows.Media.LinearGradientBrush
 $sb.StartPoint = New-Object System.Windows.Point 0, 0
 $sb.EndPoint   = New-Object System.Windows.Point 0, 1
 $sb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 0), 0)))
 $sb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 34), 0.92)))
 $sb.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 170), 1)))
+$sb.Freeze()
 $scan.Fill = $sb
 $scanMove = New-Object System.Windows.Media.TranslateTransform 0, -60
 $scan.RenderTransform = $scanMove
@@ -244,8 +311,8 @@ $cursor = Txt '_' 12 $Cyan -Bold
 [void]$titleRow.Children.Add($cursor)
 [void]$content.Children.Add($titleRow)
 
-$clock = Txt '--:--:--' 15 $Ink
-$clock.Margin = Thick 0 4 0 0
+$clock = Txt '--:--' 17 $Ink
+$clock.Margin = Thick 0 3 0 0
 [void]$content.Children.Add($clock)
 $dateTxt = Txt '' 8.5 $Dim
 [void]$content.Children.Add($dateTxt)
@@ -254,19 +321,22 @@ $statusRow = New-Object System.Windows.Controls.StackPanel
 $statusRow.Orientation = 'Horizontal'; $statusRow.HorizontalAlignment = 'Center'; $statusRow.Margin = Thick 0 5 0 0
 $dot = New-Object System.Windows.Shapes.Ellipse
 $dot.Width = 6; $dot.Height = 6; $dot.Fill = Br '#39FF88'; $dot.Margin = Thick 0 0 5 0; $dot.VerticalAlignment = 'Center'
-$dotFx = New-Object System.Windows.Media.Effects.DropShadowEffect
-$dotFx.Color = Clr '#39FF88'; $dotFx.BlurRadius = 8; $dotFx.ShadowDepth = 0
-$dot.Effect = $dotFx
 [void]$statusRow.Children.Add($dot)
-[void]$statusRow.Children.Add((Txt 'ONLINE' 8.5 $Dim))
+$statusTxt = Txt 'STANDBY' 8.5 $Dim
+[void]$statusRow.Children.Add($statusTxt)
 [void]$content.Children.Add($statusRow)
 
 function New-Rule {
     $r = New-Object System.Windows.Shapes.Rectangle
     $r.Height = 1; $r.Width = 70; $r.Margin = Thick 0 9 0 3
-    $r.Fill = New-Object System.Windows.Media.LinearGradientBrush ((Fade $Cyan 0), (Fade $Cyan 200), 0.0)
-    $r.Fill.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 0), 1)))
-    $r.Fill.GradientStops[1].Offset = 0.5
+    $f = New-Object System.Windows.Media.LinearGradientBrush
+    $f.StartPoint = New-Object System.Windows.Point 0, 0
+    $f.EndPoint   = New-Object System.Windows.Point 1, 0
+    $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 0), 0)))
+    $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 200), 0.5)))
+    $f.GradientStops.Add((New-Object System.Windows.Media.GradientStop ((Fade $Cyan 0), 1)))
+    $f.Freeze()
+    $r.Fill = $f
     return $r
 }
 [void]$content.Children.Add((New-Rule))
@@ -286,12 +356,12 @@ function New-Key([string]$label, [string]$tip) {
     $b.Padding = Thick 6 3 6 3; $b.Margin = Thick 3 2 3 0
     $b.CornerRadius = New-Object System.Windows.CornerRadius 5
     $b.BorderThickness = Thick 1 1 1 1
-    $b.BorderBrush = New-Object System.Windows.Media.SolidColorBrush (Fade $Cyan 70)
+    $b.BorderBrush = BrA $Cyan 70
     $b.Background = [System.Windows.Media.Brushes]::Transparent
     $b.Cursor = [System.Windows.Input.Cursors]::Hand
     $b.ToolTip = $tip
     $b.Child = Txt $label 10 $Cyan -Bold
-    $b.Add_MouseEnter({ param($s, $e) $s.Background = New-Object System.Windows.Media.SolidColorBrush (Fade $Cyan 45) })
+    $b.Add_MouseEnter({ param($s, $e) $s.Background = BrA $Cyan 45 })
     $b.Add_MouseLeave({ param($s, $e) $s.Background = [System.Windows.Media.Brushes]::Transparent })
     return $b
 }
@@ -304,7 +374,6 @@ $cfgKey = New-Key '≡' 'Options'
 [void]$content.Children.Add($keys)
 [void]$layers.Children.Add($content)
 
-# corner brackets
 foreach ($c in @(
         @('M0,9 L0,0 L9,0', 'Left', 'Top'),
         @('M0,0 L9,0 L9,9', 'Right', 'Top'),
@@ -320,67 +389,85 @@ foreach ($c in @(
 }
 
 $panel.Child = $layers
-[void]$root.Children.Add($glow)
+[void]$root.Children.Add($halo)
 [void]$root.Children.Add($panel)
 $win.Content = $root
 
 # ---------- tiles ----------
 function New-Tile($app) {
     $hex = if ($app.color) { [string]$app.color } else { $Cyan }
+    $lnk = Find-AppShortcut $app
+    $icon = $null
+    if ($app.icon) { $icon = Get-IconImage ([Environment]::ExpandEnvironmentVariables([string]$app.icon)) }
+    if (-not $icon -and $lnk) { $icon = Get-ShortcutIcon $lnk }
+
     $t = New-Object System.Windows.Controls.Border
     $t.Width = 62; $t.Height = 56
     $t.Margin = Thick 0 5 0 0
     $t.CornerRadius = New-Object System.Windows.CornerRadius 9
     $t.BorderThickness = Thick 1 1 1 1
-    $t.BorderBrush = New-Object System.Windows.Media.SolidColorBrush (Fade $hex 150)
-    $t.Background = New-Object System.Windows.Media.LinearGradientBrush ((Fade $hex 64), (Fade $hex 6), 90.0)
+    $t.BorderBrush = BrA $hex 120
+    $tb = New-Object System.Windows.Media.LinearGradientBrush ((Fade $hex 60), (Fade $hex 6), 90.0)
+    $tb.Freeze()
+    $t.Background = $tb
     $t.Cursor = [System.Windows.Input.Cursors]::Hand
-    $t.Tag = [string]$app.url
+    $t.Tag = if ($lnk) { $lnk.FullName } else { [string]$app.url }
+    $t.Uid = $hex
     $t.ToolTip = [string]$app.name
     $t.RenderTransformOrigin = New-Object System.Windows.Point 0.5, 0.5
     $tg = New-Object System.Windows.Media.TransformGroup
     [void]$tg.Children.Add((New-Object System.Windows.Media.ScaleTransform 1, 1))
     [void]$tg.Children.Add((New-Object System.Windows.Media.TranslateTransform 0, 0))
     $t.RenderTransform = $tg
-    $fx = New-Object System.Windows.Media.Effects.DropShadowEffect
-    $fx.Color = Clr $hex; $fx.BlurRadius = 16; $fx.ShadowDepth = 0; $fx.Opacity = 0
-    $t.Effect = $fx
 
     $sp = New-Object System.Windows.Controls.StackPanel
     $sp.VerticalAlignment = 'Center'
-    [void]$sp.Children.Add((Txt (Get-Label $app) 16 $hex -Bold))
-    $nm = Txt ([string]$app.name) 9 '#A9CBD8'
-    $nm.TextTrimming = 'CharacterEllipsis'; $nm.MaxWidth = 56; $nm.Margin = Thick 0 1 0 0
+    if ($icon) {
+        $img = New-Object System.Windows.Controls.Image
+        $img.Source = $icon; $img.Width = 28; $img.Height = 28
+        [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($img, 'HighQuality')
+        [void]$sp.Children.Add($img)
+    } else {
+        [void]$sp.Children.Add((Txt (Get-Label $app) 16 $hex -Bold))
+    }
+    $nm = Txt ([string]$app.name) 8.5 '#A9CBD8'
+    $nm.TextTrimming = 'CharacterEllipsis'; $nm.MaxWidth = 56; $nm.Margin = Thick 0 2 0 0
     [void]$sp.Children.Add($nm)
     $t.Child = $sp
 
     $t.Add_MouseEnter({ param($s, $e)
         $sc = $s.RenderTransform.Children[0]
-        $sc.BeginAnimation($ScaleXP, (Anim -To 1.08 -Sec 0.16))
-        $sc.BeginAnimation($ScaleYP, (Anim -To 1.08 -Sec 0.16))
-        $s.Effect.BeginAnimation($FxOpP, (Anim -To 0.95 -Sec 0.16))
+        $sc.BeginAnimation($ScaleXP, (Anim -To 1.08 -Sec 0.15))
+        $sc.BeginAnimation($ScaleYP, (Anim -To 1.08 -Sec 0.15))
+        $s.BorderBrush = Br $s.Uid
     })
     $t.Add_MouseLeave({ param($s, $e)
         $sc = $s.RenderTransform.Children[0]
         $sc.BeginAnimation($ScaleXP, (Anim -To 1 -Sec 0.2))
         $sc.BeginAnimation($ScaleYP, (Anim -To 1 -Sec 0.2))
-        $s.Effect.BeginAnimation($FxOpP, (Anim -To 0 -Sec 0.3))
+        $s.BorderBrush = BrA $s.Uid 120
     })
     $t.Add_MouseLeftButtonDown({ param($s, $e)
         $sc = $s.RenderTransform.Children[0]
-        $sc.BeginAnimation($ScaleXP, (Anim -To 0.94 -Sec 0.08))
-        $sc.BeginAnimation($ScaleYP, (Anim -To 0.94 -Sec 0.08))
+        $sc.BeginAnimation($ScaleXP, (Anim -To 0.93 -Sec 0.08))
+        $sc.BeginAnimation($ScaleYP, (Anim -To 0.93 -Sec 0.08))
     })
     $t.Add_MouseLeftButtonUp({ param($s, $e)
         $sc = $s.RenderTransform.Children[0]
         $sc.BeginAnimation($ScaleXP, (Anim -To 1.08 -Sec 0.12))
         $sc.BeginAnimation($ScaleYP, (Anim -To 1.08 -Sec 0.12))
-        $s.Effect.BeginAnimation($FxBlurP, (Anim -From 34 -To 16 -Sec 0.5))
         $u = [string]$s.Tag
         if ($u) { try { Start-Process $u } catch { [void][System.Windows.MessageBox]::Show("Couldn't open $u", 'AI Dock') } }
     })
 
     $cm = New-Object System.Windows.Controls.ContextMenu
+    if ($lnk) {
+        $mw = New-Object System.Windows.Controls.MenuItem
+        $mw.Header = 'Open in browser tab'
+        $mw.Tag = [string]$app.url
+        $mw.Add_Click({ param($s, $e) if ($s.Tag) { Start-Process ([string]$s.Tag) } })
+        [void]$cm.Items.Add($mw)
+    }
     $mi = New-Object System.Windows.Controls.MenuItem
     $mi.Header = "Remove $($app.name)"
     $mi.Tag = [string]$app.name
@@ -392,6 +479,7 @@ function New-Tile($app) {
 
 function Build-Dock {
     $list.Children.Clear()
+    Find-Shortcuts
     $apps = @(Get-Apps)
     if ($apps.Count -eq 0) {
         $empty = Txt "NO APPS`nPRESS +" 9 $Dim
@@ -409,12 +497,46 @@ function Build-Dock {
             $t = New-Tile $a
             $t.Opacity = 0
             [void]$list.Children.Add($t)
-            $t.BeginAnimation($OpacityP, (Anim -From 0 -To 1 -Sec 0.35 -Delay ($i * 0.06)))
-            $t.RenderTransform.Children[1].BeginAnimation($TransXP, (Anim -From 46 -To 0 -Sec 0.5 -Delay ($i * 0.06)))
+            $t.BeginAnimation($OpacityP, (Anim -From 0 -To 1 -Sec 0.35 -Delay ($i * 0.05)))
+            $t.RenderTransform.Children[1].BeginAnimation($TransXP, (Anim -From 40 -To 0 -Sec 0.45 -Delay ($i * 0.05)))
             $i++
         }
     }
+    $script:Shortcuts = @()
 }
+
+# ---------- wake / sleep: animate only while you're using it ----------
+$script:awake = $false
+$sleepTimer = New-Object System.Windows.Threading.DispatcherTimer
+$sleepTimer.Interval = [TimeSpan]::FromSeconds(6)
+
+function Wake-Dock {
+    $sleepTimer.Stop()
+    if ($script:awake) { return }
+    $script:awake = $true
+    $scan.Visibility = 'Visible'
+    $scanMove.BeginAnimation($TransYP, (Anim -From -60 -To ($layers.ActualHeight + 10) -Sec 3 -Loop -Linear))
+    $edgeHot.BeginAnimation($OffsetP, (Anim -From 0.05 -To 0.95 -Sec 2.4 -Loop -Bounce))
+    $cursor.BeginAnimation($OpacityP, (Anim -From 1 -To 0 -Sec 0.5 -Loop -Bounce -Linear -Fps 10))
+    $dot.BeginAnimation($OpacityP, (Anim -From 1 -To 0.25 -Sec 0.8 -Loop -Bounce -Fps 15))
+    $halo.BeginAnimation($OpacityP, (Anim -To 1 -Sec 0.3))
+    $statusTxt.Text = 'ACTIVE'
+}
+function Sleep-Dock {
+    $sleepTimer.Stop()
+    $script:awake = $false
+    $scanMove.BeginAnimation($TransYP, $null)
+    $scan.Visibility = 'Collapsed'
+    $edgeHot.BeginAnimation($OffsetP, $null)
+    $cursor.BeginAnimation($OpacityP, $null)
+    $dot.BeginAnimation($OpacityP, $null)
+    $halo.BeginAnimation($OpacityP, (Anim -To 0.25 -Sec 0.6))
+    $statusTxt.Text = 'STANDBY'
+    Trim-Memory
+}
+$sleepTimer.Add_Tick({ Sleep-Dock })
+$root.Add_MouseEnter({ Wake-Dock })
+$root.Add_MouseLeave({ $sleepTimer.Stop(); $sleepTimer.Start() })
 
 # ---------- options menu ----------
 $menu = New-Object System.Windows.Controls.ContextMenu
@@ -455,9 +577,11 @@ function Send-ToBottom {
 }
 function Place-Dock {
     $wa = [System.Windows.SystemParameters]::WorkArea
-    $scroll.MaxHeight = [Math]::Max(120, $wa.Height - 230)
-    $win.Left = $wa.Right - $win.ActualWidth + 8
-    $win.Top  = $wa.Top + [Math]::Max(0, ($wa.Height - $win.ActualHeight) / 2)
+    $scroll.MaxHeight = [Math]::Max(120, $wa.Height - 220)
+    $l = $wa.Right - $win.ActualWidth + 2
+    $tp = $wa.Top + [Math]::Max(0, ($wa.Height - $win.ActualHeight) / 2)
+    if ($win.Left -ne $l) { $win.Left = $l }
+    if ($win.Top -ne $tp) { $win.Top = $tp }
 }
 
 $win.Add_SourceInitialized({
@@ -470,17 +594,8 @@ $win.Add_Activated({ Send-ToBottom })
 $win.Add_Loaded({
     Place-Dock
     Send-ToBottom
-    $glowFx.BeginAnimation($FxOpP, (Anim -From 0.3 -To 0.85 -Sec 2.4 -Loop -Bounce))
-    $glowFx.BeginAnimation($FxBlurP, (Anim -From 14 -To 28 -Sec 2.4 -Loop -Bounce))
-    $edgeHot.BeginAnimation([System.Windows.Media.GradientStop]::OffsetProperty, (Anim -From 0.05 -To 0.95 -Sec 3.2 -Loop -Bounce))
-    $gridMove.BeginAnimation($TransYP, (Anim -From 0 -To 14 -Sec 2.5 -Loop -Linear))
-    $cursor.BeginAnimation($OpacityP, (Anim -From 1 -To 0 -Sec 0.5 -Loop -Bounce -Linear))
-    $dot.BeginAnimation($OpacityP, (Anim -From 1 -To 0.25 -Sec 0.9 -Loop -Bounce))
-    $script:scanAnim = Anim -From -60 -To ($layers.ActualHeight + 10) -Sec 3.8 -Loop -Linear
-    $scanMove.BeginAnimation($TransYP, $script:scanAnim)
-})
-$layers.Add_SizeChanged({
-    if ($script:scanAnim) { $scanMove.BeginAnimation($TransYP, (Anim -From -60 -To ($layers.ActualHeight + 10) -Sec 3.8 -Loop -Linear)) }
+    Wake-Dock
+    $sleepTimer.Start()
 })
 
 # ---------- auto-update ----------
@@ -515,19 +630,20 @@ function Update-Dock([switch]$Manual) {
     }
 }
 
+# one slow timer: clock (HH:mm), placement, hourly update check
 $script:ticks = 0
 $timer = New-Object System.Windows.Threading.DispatcherTimer
-$timer.Interval = [TimeSpan]::FromSeconds(1)
+$timer.Interval = [TimeSpan]::FromSeconds(2)
 $timer.Add_Tick({
     $now = Get-Date
-    $clock.Text = $now.ToString('HH:mm:ss')
+    $clock.Text = $now.ToString('HH:mm')
     $dateTxt.Text = $now.ToString('ddd dd MMM').ToUpper()
     $script:ticks++
-    if ($script:ticks % 5 -eq 0) { Place-Dock }   # follows taskbar / resolution changes
-    if ($script:ticks -eq 20 -or $script:ticks % 3600 -eq 0) { Update-Dock }   # 20 s after start, then hourly
+    if ($script:ticks % 3 -eq 0) { Place-Dock }
+    if ($script:ticks -eq 10 -or $script:ticks % 1800 -eq 0) { Update-Dock }
 })
 $timer.Start()
-$clock.Text = (Get-Date).ToString('HH:mm:ss')
+$clock.Text = (Get-Date).ToString('HH:mm')
 $dateTxt.Text = (Get-Date).ToString('ddd dd MMM').ToUpper()
 
 Update-AppList

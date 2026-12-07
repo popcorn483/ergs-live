@@ -1,10 +1,95 @@
 [
-  { "name": "Claude",     "label": "Cl",  "url": "https://claude.ai",                "group": "Chat",     "color": "#FF8A5B" },
-  { "name": "ChatGPT",    "label": "GPT", "url": "https://chatgpt.com",              "group": "Chat",     "color": "#19E3A1" },
-  { "name": "Gemini",     "label": "Gem", "url": "https://gemini.google.com",        "group": "Chat",     "color": "#4D9DFF" },
-  { "name": "Copilot",    "label": "Co",  "url": "https://copilot.cloud.microsoft/home?lhredirected=1&es=AutoSignIn",    "group": "Chat",     "color": "#00E5FF" },
-  { "name": "NotebookLM", "label": "NLM", "url": "https://notebooklm.google.com",    "group": "Research", "color": "#B388FF" },
-  { "name": "Perplexity", "label": "Px",  "url": "https://www.perplexity.ai",        "group": "Research", "color": "#9FB3C8" },
-  { "name": "Canva",      "label": "Cv",  "url": "https://www.canva.com",            "group": "Create",   "color": "#FF4F9A" },
-  { "name": "Gamma",      "label": "Gm",  "url": "https://gamma.app",                "group": "Create",   "color": "#FFC23D" }
+  {
+    "name": "Mr B's Digital Technology",
+    "label": "DT",
+    "url": "https://popcorn483.github.io/ergsDigitalTechnology/",
+    "group": "My apps",
+    "color": "#00E5FF",
+    "match": "Digital Technology"
+  },
+  {
+    "name": "ERGS Digital Skills & AI",
+    "label": "AI",
+    "url": "https://popcorn483.github.io/ergs-ai/",
+    "group": "My apps",
+    "color": "#FFC23D",
+    "match": "Digital Skills"
+  },
+  {
+    "name": "ERGS Rugby Live",
+    "label": "RL",
+    "url": "https://popcorn483.github.io/ergs-live/",
+    "group": "My apps",
+    "color": "#FF4F5E",
+    "match": "Rugby Live"
+  },
+  {
+    "name": "Mr B's CTF Practice",
+    "label": "CTF",
+    "url": "https://popcorn483.github.io/MrButlersCTF/",
+    "group": "My apps",
+    "color": "#19E3A1",
+    "match": "CTF Practice"
+  },
+  {
+    "name": "The Glitch Protocol",
+    "label": "GP",
+    "url": "https://popcorn483.github.io/GlitchProtocol/",
+    "group": "My apps",
+    "color": "#B388FF",
+    "match": "Glitch Protocol"
+  },
+  {
+    "name": "Snowball Showdown",
+    "label": "SS",
+    "url": "https://popcorn483.github.io/ergs-christmas/",
+    "group": "My apps",
+    "color": "#4D9DFF",
+    "match": "Snowball"
+  },
+  {
+    "name": "IMC Hub",
+    "label": "IMC",
+    "url": "https://popcorn483.github.io/imc/",
+    "group": "My apps",
+    "color": "#FF8A5B",
+    "match": "IMC Hub"
+  },
+  {
+    "name": "C# Academy",
+    "label": "C#",
+    "url": "https://popcorn483.github.io/mrbutler/",
+    "group": "My apps",
+    "color": "#FF4F9A",
+    "match": "C# Academy"
+  },
+  {
+    "name": "Mr Butler | Popcorn",
+    "label": "MrB",
+    "url": "https://popcorn483.github.io/",
+    "group": "My apps",
+    "color": "#9FB3C8",
+    "match": "Popcorn"
+  },
+  {
+    "name": "Gemini",
+    "label": "Gem",
+    "url": "https://gemini.google.com",
+    "group": "Chat",
+    "color": "#4D9DFF"
+  },
+  {
+    "name": "Copilot",
+    "label": "Co",
+    "url": "https://copilot.cloud.microsoft/home?lhredirected=1&es=AutoSignIn",
+    "group": "Chat",
+    "color": "#00E5FF"
+  },
+  {
+    "name": "NotebookLM",
+    "label": "NLM",
+    "url": "https://notebooklm.google.com",
+    "group": "Research",
+    "color": "#B388FF"
+  }
 ]

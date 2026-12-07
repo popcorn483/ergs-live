@@ -5,11 +5,15 @@ AI DOCK
    The dock appears on the right of your main screen and starts at every log-in.
 
 Using it
-- Click a tile to open that app in your browser.
+- Click a tile to open that app. If you have installed it as an app (a desktop or
+  Start menu shortcut), it opens the app window and shows its real icon; otherwise it
+  opens in your browser. Right-click a tile for "Open in browser tab".
+- It sits still when idle (almost no CPU) and wakes up and animates when you hover.
 - + adds an app. Right-click a tile to remove it.
 - The (three-line) button opens options: edit the app list in Notepad, reload,
   turn "Start when I log in" on/off, close the dock.
-- In apps.json, "label" is the short text on the tile and "color" is any #RRGGBB colour.
+- In apps.json, "label" is the short text on the tile and "color" is any #RRGGBB colour and
+  "match" is part of the installed shortcut's name.
   After editing, choose Reload apps.
 
 It sits behind your windows on the desktop, like a sticky note, with no taskbar icon.
