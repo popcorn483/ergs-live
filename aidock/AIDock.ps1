@@ -16,6 +16,7 @@ $AppsFile   = Join-Path $Here 'apps.json'
 $MigFile    = Join-Path $Here 'applied.txt'
 $Launcher   = Join-Path $Here 'Start-AIDock.vbs'
 $LogFile    = Join-Path $Here 'error.log'
+$PidFile    = Join-Path $env:LOCALAPPDATA 'AIDock\dock.pid'
 $StartupDir = [Environment]::GetFolderPath('Startup')
 if (-not $StartupDir) { $StartupDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup' }
 $StartupLnk = Join-Path $StartupDir 'AI Dock.lnk'
@@ -25,7 +26,7 @@ $MenuLnk    = Join-Path $MenuDir 'AI Dock.lnk'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.3'
+$Version    = '1.1.4'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -88,14 +89,28 @@ if ($RemoveStartup) { [void](Set-Startup $false); exit }
 if ($Uninstall) {
     [void](Set-Startup $false)
     [void](Set-MenuShortcut $false)
-    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
-        Where-Object { $_.CommandLine -like '*AIDock.ps1*' -and $_.ProcessId -ne $PID } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    # stop a running dock: quick way via its saved process id
+    if (Test-Path -LiteralPath $PidFile) {
+        try {
+            $old = [int](Get-Content -LiteralPath $PidFile -TotalCount 1)
+            $p = Get-Process -Id $old -ErrorAction Stop
+            if ($p.ProcessName -eq 'powershell' -and $old -ne $PID) { Stop-Process -Id $old -Force }
+        } catch {}
+        Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
+    } else {
+        # older versions had no saved id: ask Windows, but give up after a few seconds
+        try {
+            Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -OperationTimeoutSec 5 -ErrorAction Stop |
+                Where-Object { $_.CommandLine -like '*AIDock.ps1*' -and $_.ProcessId -ne $PID } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        } catch {}
+    }
     exit
 }
 
 $mutex = New-Object System.Threading.Mutex($false, 'Local\AIDock_SingleInstance')
 if (-not $mutex.WaitOne(0)) { exit }
+try { Set-Content -LiteralPath $PidFile -Value $PID -ErrorAction Stop } catch {}
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, Microsoft.VisualBasic
 Add-Type -TypeDefinition @"
