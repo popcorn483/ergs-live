@@ -13,7 +13,7 @@ $LogFile    = Join-Path $Here 'error.log'
 $StartupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'AI Dock.lnk'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.1.0'
+$Version    = '1.1.1'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 function Set-Startup([bool]$On) {
@@ -604,6 +604,12 @@ function Get-Web([string]$url) {
     $rq = [System.Net.HttpWebRequest]::Create($url + '?t=' + [DateTime]::UtcNow.Ticks)
     $rq.Timeout = 5000; $rq.ReadWriteTimeout = 8000
     $rq.Headers.Add('Cache-Control', 'no-cache')
+    # school / C2k proxy: use the system proxy and sign in with the logged-in Windows account
+    $px = [System.Net.WebRequest]::GetSystemWebProxy()
+    $px.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials
+    $rq.Proxy = $px
+    $rq.UseDefaultCredentials = $true
+    $rq.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AIDock'
     $rs = $rq.GetResponse()
     try { $rd = New-Object System.IO.StreamReader ($rs.GetResponseStream(), [Text.Encoding]::UTF8); return $rd.ReadToEnd() } finally { $rs.Close() }
 }
