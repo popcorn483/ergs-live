@@ -846,6 +846,13 @@
       "venue": "Friends School"
      },
      {
+      "date": "2026-12-16",
+      "time": "14:00",
+      "h": "Belfast Royal Academy",
+      "a": "Omagh Academy",
+      "venue": "Belfast Royal Academy"
+     },
+     {
       "date": "2027-01-09",
       "time": "10:30",
       "h": "Regent House School",
@@ -987,38 +994,42 @@
     ]
    },
    {
-    "name": "Danske Bank Medallion Trophy Fixtures & Results",
+    "name": "Danske Bank Medallion Trophy",
     "kind": "ko",
     "url": "https://ulsterrugby.sportlomo.com/competition_fixtures_results/221352/",
     "table": [],
     "games": [
      {
       "date": "",
-      "time": "14:30",
-      "h": "Larne GS",
-      "a": "Portadown College",
-      "venue": "Larne GS"
-     },
-     {
-      "date": "2026-12-12",
       "time": "10:00",
       "h": "Lurgan College",
       "a": "Grosvenor GS",
       "venue": "Lurgan College"
      },
      {
-      "date": "2026-12-12",
+      "date": "",
       "time": "10:00",
       "h": "Wellington College",
       "a": "Belfast High School",
       "venue": "Wellington College"
      },
      {
-      "date": "2026-12-12",
+      "date": "",
       "time": "10:00",
       "h": "Bangor Academy",
       "a": "Cambridge House GS",
       "venue": "Bangor Academy"
+     },
+     {
+      "date": "2026-12-08",
+      "time": "14:30",
+      "h": "Larne GS",
+      "a": "Portadown College",
+      "venue": "Larne GS",
+      "hs": 12,
+      "as": 13,
+      "ht": 2,
+      "at": 1
      }
     ]
    },
@@ -1103,13 +1114,6 @@
      {
       "date": "2026-09-19",
       "time": "10:30",
-      "h": "Regent House School",
-      "a": "Enniskillen Royal GS",
-      "venue": "Regent House School"
-     },
-     {
-      "date": "2026-09-19",
-      "time": "10:30",
       "h": "Dalriada School",
       "a": "Rainey Endowed School",
       "venue": "Dalriada School"
@@ -1120,6 +1124,13 @@
       "h": "Omagh Academy",
       "a": "Coleraine Grammar School",
       "venue": "Omagh Academy"
+     },
+     {
+      "date": "2026-09-19",
+      "time": "10:30",
+      "h": "Regent House School",
+      "a": "Enniskillen Royal GS",
+      "venue": "Regent House School"
      },
      {
       "date": "2026-09-23",
@@ -1360,6 +1371,13 @@
       "venue": "Dalriada School"
      },
      {
+      "date": "2026-12-11",
+      "time": "17:30",
+      "h": "Sullivan Upper School",
+      "a": "TBC",
+      "venue": "Gibson Park"
+     },
+     {
       "date": "2026-12-12",
       "time": "10:00",
       "h": "Down HS",
@@ -1383,20 +1401,6 @@
      {
       "date": "2026-12-12",
       "time": "10:30",
-      "h": "Ballyclare High School",
-      "a": "Methodist College",
-      "venue": "Ballyclare High School"
-     },
-     {
-      "date": "2026-12-12",
-      "time": "10:30",
-      "h": "Foyle College",
-      "a": "Bangor GS",
-      "venue": "Foyle College"
-     },
-     {
-      "date": "2026-12-12",
-      "time": "10:30",
       "h": "Enniskillen Royal GS",
       "a": "Omagh Academy",
       "venue": "Mullaghmeen"
@@ -1411,9 +1415,9 @@
      {
       "date": "2026-12-12",
       "time": "10:30",
-      "h": "Friends School",
-      "a": "Portadown College",
-      "venue": "Friends School"
+      "h": "Foyle College",
+      "a": "Bangor GS",
+      "venue": "Foyle College"
      },
      {
       "date": "2026-12-12",
@@ -1421,6 +1425,13 @@
       "h": "Lurgan College",
       "a": "Grosvenor GS",
       "venue": "Lurgan College"
+     },
+     {
+      "date": "2026-12-12",
+      "time": "10:30",
+      "h": "Portadown College",
+      "a": "Friends School",
+      "venue": "Portadown College"
      },
      {
       "date": "2026-12-12",
@@ -1444,18 +1455,11 @@
       "venue": "Royal School Dungannon"
      },
      {
-      "date": "2026-12-12",
-      "time": "10:30",
-      "h": "Sullivan Upper School",
-      "a": "TBC",
-      "venue": "Sullivan Upper School"
-     },
-     {
       "date": "2026-12-19",
       "time": "10:30",
-      "h": "Larne GS",
-      "a": "Dalriada School",
-      "venue": "Larne GS"
+      "h": "Sullivan Upper School",
+      "a": "Rainey Endowed School",
+      "venue": "Sullivan Upper School"
      },
      {
       "date": "2026-12-19",
@@ -1474,9 +1478,9 @@
      {
       "date": "2026-12-19",
       "time": "10:30",
-      "h": "Sullivan Upper School",
-      "a": "Rainey Endowed School",
-      "venue": "Sullivan Upper School"
+      "h": "Larne GS",
+      "a": "Dalriada School",
+      "venue": "Larne GS"
      },
      {
       "date": "2026-12-30",
@@ -4366,5 +4370,5 @@
    }
   ]
  },
- "updated": "2026-12-07T15:51:37.989Z"
+ "updated": "2026-12-08T18:52:00.704Z"
 }
