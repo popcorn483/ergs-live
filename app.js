@@ -1331,9 +1331,16 @@ const RAW = {matches:[], schools:{}, crest:window.ERGS_CREST || ''};   // last s
 const DATA = clone(RAW);
 let SANDBOX = false, REAL = null, SB = null, SB_ROLE = null, SB_FB = null, SB_STEPS = true;   // the demo (practice mode)                           // what gets shown
 const MAIN_APP = CFG.mainApp || 'https://claude.ai/artifact/5Xp2Q4mof4rU3NYuzrAhsK';
-const OUR_RX = /\b(ergs|enniskillen)\b/i;
+/* Which names mean the school (9 December 2026). "ERGS" always does. "Enniskillen" does too ("Enniskillen", "Enniskillen Royal GS
+   2nd XV") unless the name is plainly someone else in the town: Enniskillen RFC, a college, a saint's school and so on. Before, any
+   name with "Enniskillen" in it was taken for the school, so the rugby club was given the school crest. */
+const NOT_US_RX = /\b(rfc|erfc|rugby|football|club|fc|integrated|college|saint|st|high|model|collegiate|erne|lourdes|skins)\b/i;
+const OUR_RX = {test:n => { n = String(n || ''); return /\bergs\b/i.test(n) || (/\benniskillen\b/i.test(n) && !NOT_US_RX.test(n)); }};
+// the rugby club has one name, however it was typed: ERFC, Enniskillen R.F.C., Enniskillen Rugby (Football) Club
+const ERFC = 'Enniskillen RFC', ERFC_RX = /^\s*(erfc|enniskillen\s+r\.?\s?f\.?\s?c\.?|enniskillen\s+rugby(\s+football)?\s+club)(?=\s|$)/i;
+const erfcName = n => typeof n === 'string' && ERFC_RX.test(n) ? n.replace(ERFC_RX, ERFC) : n;
 const HOME_GROUND = 'Eisenhower Playing Fields';
-const SCHOOL_NICKNAMES = {'methody':'Methodist College Belfast','mcb':'Methodist College Belfast','inst':'RBAI','rbai':'RBAI','royal belfast academical inst':'RBAI','royal belfast academical institution':'RBAI','royal belfast academical institute':'RBAI','royal belfast academical':'RBAI','belfast inst':'RBAI','bra':'BRA','belfast royal academy':'BRA','belfast royal acad':'BRA','belfast royal':'BRA','rsd':'Royal School Dungannon','rsa':'Royal School Armagh','friends':'Friends’ School Lisburn','portora':'Portora Royal School','sullivan':'Sullivan Upper School','sullivan upper':'Sullivan Upper School'};
+const SCHOOL_NICKNAMES = {'methody':'Methodist College Belfast','mcb':'Methodist College Belfast','inst':'RBAI','rbai':'RBAI','royal belfast academical inst':'RBAI','royal belfast academical institution':'RBAI','royal belfast academical institute':'RBAI','royal belfast academical':'RBAI','belfast inst':'RBAI','bra':'BRA','belfast royal academy':'BRA','belfast royal acad':'BRA','belfast royal':'BRA','rsd':'Royal School Dungannon','rsa':'Royal School Armagh','friends':'Friends’ School Lisburn','portora':'Portora Royal School','sullivan':'Sullivan Upper School','sullivan upper':'Sullivan Upper School','erfc':ERFC,'enniskillen rfc':ERFC,'enniskillen rugby club':ERFC,'enniskillen rugby football club':ERFC};
 /* one name per school, so "Belfast High" and "Belfast High School" (or "Wallace" and "Wallace High School") count as the same opponent */
 function canonSchool(n){
   n = String(n || '').trim(); if (!n || OUR_RX.test(n)) return n;
@@ -1400,7 +1407,7 @@ function schoolKey(n){ return String(n || '').toLowerCase().replace(/[’'`.]/g,
 const initials = n => { const w = String(n || '?').replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(x => x && !/^(the|of|and|school|college|academy|grammar|high|royal|xv|1st|2nd|u\d+)$/i.test(x)); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase(); };
 function crest(name, cls){ const s = school(name); if (s && s.crest) return `<span class="crest ${cls || ''}"><img alt="" src="${esc(s.crest)}"></span>`; return `<span class="crest ini ${cls || ''}" style="--c:${esc(s && s.color || '#3A4466')}">${esc(initials(name))}</span>`; }
 const sorted = m => (m.events || []).slice().sort((a, b) => (a.m - b.m) || (a.ts - b.ts));
-const dn = n => OUR_RX.test(n || '') ? 'ERGS' : n;   // on screen ERGS is just ERGS
+const dn = n => OUR_RX.test(n || '') ? 'ERGS' : erfcName(n);   // on screen ERGS is just ERGS
 const label = e => e.k === 'note' ? (e.p || '') : EVK[e.k][0] + (e.miss ? ' missed' : '') + (e.p ? ' · ' + e.p : '');
 function resultOf(m){ const us = usOf(m); if (m.status !== 'FT' || !us) return null; const [h, a] = score(m), f = us === 'H' ? h : a, g = us === 'H' ? a : h; return {r:f > g ? 'W' : f < g ? 'L' : 'D', f, g, opp:us === 'H' ? m.away : m.home}; }
 const resPill = r => r ? `<span class="res ${r.r}">${r.r === 'W' ? 'Won' : r.r === 'L' ? 'Lost' : 'Drew'}</span>` : '';
@@ -2918,6 +2925,18 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'
 // opens here for a supporter who backs out.
 signLink.onclick = () => { location.href = new URL('app/?who', location.href).href; };
 let BOOT_SEEN = false;   // the first answer about who is signed in has come
+/* The rugby club is stored as "Enniskillen RFC" (9 December 2026). The first time a coach opens ERGS Live with matches or a school
+   entry under ERFC or the long name, they are renamed once: the crest and colour move with it and the old names are remembered. */
+var ERFC_TRIED = false;
+function erfcFix(){
+  if (ERFC_TRIED || !COACH || SANDBOX || saving || !DATA.matches.length) return;
+  const need = x => !!x && erfcName(x) !== x, hit = DATA.matches.some(m => need(m.home) || need(m.away)) || Object.values(DATA.schools || {}).some(v => v && need(v.name));
+  ERFC_TRIED = true; if (!hit) return;
+  save(dd => { dd.matches.forEach(m => { if (need(m.home)) m.home = erfcName(m.home); if (need(m.away)) m.away = erfcName(m.away); });
+    dd.schools = dd.schools || {}; Object.keys(dd.schools).forEach(k => { const v = dd.schools[k]; if (!v || !need(v.name)) return; const to = erfcName(v.name), kTo = schoolKey(to), tgt = dd.schools[kTo] = Object.assign({name:to}, dd.schools[kTo]);
+      if (!tgt.crest && v.crest) tgt.crest = v.crest; if (!tgt.color && v.color) tgt.color = v.color; tgt.aliases = [...new Set((tgt.aliases || []).concat(v.aliases || [], v.name))].filter(a => a !== to); if (k !== kTo) delete dd.schools[k]; }); }, V.open);
+}
+{ const r0 = render; render = function(){ const out = r0.apply(this, arguments); try { erfcFix(); } catch(e){} return out; }; }
 function boot(){
   const FB = window.FB;
   if (!FB){ $('#view').innerHTML = '<div class="empty">The scoreboard isn’t connected yet. (Setup: add the Firebase details to config.js.)</div>'; return; }
@@ -3270,7 +3289,7 @@ async function compsLoad(){ try { const r = await fetch('comps.json?t=' + Date.n
   if (was !== JSON.stringify(j) && READY && (V.tab === 'cup' || V.tab === 'meds')) render(); } catch(e){} }
 compsLoad(); setInterval(compsLoad, 10*60e3);
 const compName = n => String(n || '').replace(/\s+Fixtures\s*&\s*Results$/i, '').replace(/^Danske Bank\s+/i, 'Danske Bank ').trim();
-const compSchool = n => cupOurs(n) || /enniskillen/i.test(n || '') ? 'ERGS' : canonSchool(n);
+const compSchool = n => cupOurs(n) ? 'ERGS' : canonSchool(n);
 const compSeasonOK = () => !!(OFFICIAL && OFFICIAL.season === seasonLabel(new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1));
 const cupSame = (a, b) => { const x = cupKey(a), y = cupKey(b); return x === y || x.startsWith(y + ' ') || y.startsWith(x + ' '); };
 // the Schools' Cup as the tables expect it, built from the official groups (null if there's no official data yet)
@@ -3695,7 +3714,7 @@ function parseCup(text){
     finish(); clean.split(/\s*[,;]\s*/).map(x => x.replace(/^\d+[.)]?\s*/, '').trim()).filter(Boolean).forEach((t, i, arr) => { if (arr.length === 1) pend = {name:t.replace(/\s+(1st|2nd|3rd|first|second)\s*XV$/i, ''), nums:[]}; else cur.teams.push(t); });
   });
   finish();
-  groups.forEach(g => { g.teams = [...new Set(g.teams.filter(t => t && !/^(team|school|pts)$/i.test(t)).map(t => cupOurs(t) || /enniskillen/i.test(t) ? 'ERGS' : canonSchool(t)))]; });
+  groups.forEach(g => { g.teams = [...new Set(g.teams.filter(t => t && !/^(team|school|pts)$/i.test(t)).map(t => cupOurs(t) ? 'ERGS' : canonSchool(t)))]; });
   // standings keyed by the names the groups end up with
   const by = {}; Object.keys(base).forEach(k => { by[k] = base[k]; });
   groups.forEach(g => g.teams.forEach(t => { const raw = Object.keys(base).find(k => k === cupKey(t)); if (raw) by[cupKey(t)] = base[raw]; }));

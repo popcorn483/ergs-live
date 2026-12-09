@@ -7139,7 +7139,14 @@ function knockOutBackground(src){
 
 /* =============================== SCHOOLS (crests, colours) =============================== */
 const ULSTER_SCHOOLS = ['Antrim Grammar School','Ballyclare High School','Ballymena Academy','Banbridge Academy','Bangor Grammar School','Belfast High School','BRA','Cambridge House Grammar School','Campbell College','Coleraine Grammar School','Dalriada School','Down High School','Foyle College','Friends’ School Lisburn','Grosvenor Grammar School','Larne Grammar School','Limavady Grammar School','Lurgan College','Methodist College Belfast','Omagh Academy','Portadown College','Rainey Endowed School','Regent House School','RBAI','Royal School Armagh','Royal School Dungannon','Sullivan Upper School','Wallace High School'];
-const OUR_RX = /\b(ergs|enniskillen)\b/i;
+/* Which names mean the school (9 December 2026). "ERGS" always does. "Enniskillen" does too ("Enniskillen", "Enniskillen Royal GS
+   2nd XV") unless the name is plainly someone else in the town: Enniskillen RFC, a college, a saint's school and so on. Before, any
+   name with "Enniskillen" in it was taken for the school, so the rugby club was given the school crest. */
+const NOT_US_RX = /\b(rfc|erfc|rugby|football|club|fc|integrated|college|saint|st|high|model|collegiate|erne|lourdes|skins)\b/i;
+const OUR_RX = {test:n => { n = String(n || ''); return /\bergs\b/i.test(n) || (/\benniskillen\b/i.test(n) && !NOT_US_RX.test(n)); }};
+// the rugby club has one name, however it was typed: ERFC, Enniskillen R.F.C., Enniskillen Rugby (Football) Club
+const ERFC = 'Enniskillen RFC', ERFC_RX = /^\s*(erfc|enniskillen\s+r\.?\s?f\.?\s?c\.?|enniskillen\s+rugby(\s+football)?\s+club)(?=\s|$)/i;
+const erfcName = n => typeof n === 'string' && ERFC_RX.test(n) ? n.replace(ERFC_RX, ERFC) : n;
 const OUR_COLOR = '#1C2342';
 const schoolKey = s => normName(s).replace(/\bgs\b/g, 'grammar school').replace(/\bhs\b/g, 'high school').replace(/\bes\b/g, 'endowed school').replace(/\brs\b/g, 'royal school').replace(/\bcoll\b/g, 'college').replace(/\bacad\b/g, 'academy').replace(/\bsch\b/g, 'school').replace(/\bint\b/g, 'integrated').replace(/\bst\b/g, 'saint').replace(/\b(1st|2nd|3rd|4th|first|second|third|xv|vii|7s|xv's|u1\d|u\d\d|medallion|girls|boys|seconds|thirds|school|college|grammar|academy|high|rfc|rugby|the|and|&)\b/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 function schoolFor(name){
@@ -7154,7 +7161,7 @@ function schoolFor(name){
   return art && art !== first ? Object.assign({}, first, {crest:art.crest, color:first.color || art.color}) : first;
 }
 // the one school on the Ulster list that a name means: the same name, or the only school whose name starts with these words ("Friends", "Wallace"), plus the usual nicknames
-const SCHOOL_NICK = {methody:'Methodist College Belfast', mcb:'Methodist College Belfast', inst:'RBAI', rbai:'RBAI', 'belfast inst':'RBAI', bra:'BRA', 'belfast royal':'BRA', rsd:'Royal School Dungannon', rsa:'Royal School Armagh', portora:'Portora Royal School'};
+const SCHOOL_NICK = {methody:'Methodist College Belfast', mcb:'Methodist College Belfast', inst:'RBAI', rbai:'RBAI', 'belfast inst':'RBAI', bra:'BRA', 'belfast royal':'BRA', rsd:'Royal School Dungannon', rsa:'Royal School Armagh', portora:'Portora Royal School', erfc:ERFC, enniskillen:ERFC, 'enniskillen club':ERFC, 'enniskillen football club':ERFC};   // the rugby club's names all mean Enniskillen RFC (a bare "Enniskillen" only reaches here when it isn't the school)
 const SCHOOL_CANON = new Map();
 function schoolCanon(name){
   const k = schoolKey(name); if (!k) return ''; if (SCHOOL_CANON.has(k)) return SCHOOL_CANON.get(k);
@@ -20724,6 +20731,13 @@ async function nsuOpen(){
 .nsu-list h3{margin:0 0 4px;font:700 13px var(--f-cond);letter-spacing:.06em;text-transform:uppercase;color:var(--flood)}.nsu-list h3 small{color:var(--mute);font-weight:600;margin-left:4px}
 .nsu-list ul{margin:0;padding:0;list-style:none;line-height:1.7}.nsu-list em{font-style:normal;color:var(--mute);font-size:12px;margin-left:4px}.nsu-none{color:var(--mute)}`; document.head.appendChild(st);
 })();
+/* The rugby club is stored as "Enniskillen RFC" (9 December 2026): the first time a full access coach opens the app with matches or a
+   crest saved under ERFC or the long name, they are renamed once. The crest stays, and the old name is kept as another name. */
+let ERFC_TRIED = false;
+async function erfcTidy(force){ const need = x => !!x && erfcName(x) !== x; if ((ERFC_TRIED && !force) || Cloud.role !== 'coach' || !isAdminCoach() || !Cloud.matches.length) return; ERFC_TRIED = true;
+  for (const m of Cloud.matches.filter(m => need(m.home) || need(m.away))){ await mPatch(m.id, d => { d.home = erfcName(d.home); d.away = erfcName(d.away); }); }
+  for (const sc of Cloud.schools.filter(x => x && need(x.name))){ await saveSchool(sc, {name:erfcName(sc.name), aliases:[...new Set((sc.aliases || []).concat(sc.name))]}); } }
+Cloud.on(() => { erfcTidy().catch(() => {}); });
 /* =============================== MERGE PLAYERS (6 December 2026) ===============================
    The same player can end up in Squads twice (typed in, pasted, nominated, or added with a sign-in). Squads now says when a name
    is in the list more than once and merges the entries into one: the kept entry takes any headshot, position or XV the others
