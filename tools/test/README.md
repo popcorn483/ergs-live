@@ -58,3 +58,4 @@ to exercise the 3D screens themselves. `RULES2=1` counts reads as they are with 
 
 When `firestore.rules` changes, change `canWrite` / `RD` in `fake/firebase-firestore.js` to match.
 - `flow43.js` (STUB3=1): Squads, merging players who are in the list more than once (the warning above the list, Merge all, sign-ins following the kept entry, and “Merge with…” on an opened player).
+- `flow44.js` (STUB3=1): Enniskillen RFC is not ERGS (own crest, ERFC renamed to "Enniskillen RFC" in both apps), "Their team" on the ERGS Live match form, and names edited on the fixtures graphic.
