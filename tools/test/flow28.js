@@ -65,7 +65,7 @@ const T = (p, code) => p.evaluate(c => window.__ev(c), code);
   ok(await p.evaluate(() => { const c = [...document.querySelectorAll('#drList .dr-card')].find(c => c.classList.contains('bk-in')); return !!c && c.querySelector('.bk-btn').textContent.trim() === 'Remove'; }), 'in the drill library an added drill is greyed out, with Remove');
   await p.click('#drBookBar .bk-selbtn'); await p.waitForTimeout(600);
   await p.evaluate(() => { [...document.querySelectorAll('#drList .dr-card')].filter(c => c.querySelector('.bk-chk')).slice(0, 2).forEach(c => c.querySelector('.bk-chk input').click()); }); await p.waitForTimeout(300);
-  ok(/Add 2 to Under 14 drills/.test(await p.$eval('#bkSelGo', e => e.textContent)), 'drills: select several, “' + (await p.$eval('#bkSelGo', e => e.textContent)) + '”');
+  ok(/Add 2 to Under 14 drillbook/.test(await p.$eval('#bkSelGo', e => e.textContent)), 'drills: select several, “' + (await p.$eval('#bkSelGo', e => e.textContent)) + '”');
   await p.click('#bkSelGo'); await p.waitForTimeout(2000);
   ok((await T(p, "(Cloud.docs['team/books'] || {}).byTeam.U14.drills")).length === 4, '…both added');
   await p.evaluate(() => document.querySelector('#drBookBar [data-bkd="mine"]').click()); await p.waitForTimeout(1500);
