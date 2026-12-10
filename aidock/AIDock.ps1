@@ -31,7 +31,7 @@ $NoStartFile = Join-Path $env:LOCALAPPDATA 'AIDock\no-startup.txt'
 $RunKey     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 # Auto-update: the dock checks this folder for a newer version.txt and replaces itself.
-$Version    = '1.3.1'
+$Version    = '1.3.2'
 $UpdateBase = 'https://raw.githubusercontent.com/popcorn483/ergs-live/main/aidock'
 
 # Start menu entry, so the dock can be reopened after you close it
@@ -142,7 +142,7 @@ $MyApps = @(
     [pscustomobject]@{ name = 'ERGS Rugby Live';           label = 'RL';  url = 'https://popcorn483.github.io/ergs-live/';             group = 'My apps'; color = '#FF4F5E'; match = 'Rugby Live' },
     [pscustomobject]@{ name = "Mr B's CTF Practice";       label = 'CTF'; url = 'https://popcorn483.github.io/MrButlersCTF/';          group = 'My apps'; color = '#19E3A1'; match = 'CTF Practice' },
     [pscustomobject]@{ name = 'The Glitch Protocol';       label = 'GP';  url = 'https://popcorn483.github.io/GlitchProtocol/';        group = 'My apps'; color = '#B388FF'; match = 'Glitch Protocol' },
-    [pscustomobject]@{ name = 'ERGS Showdown';             label = 'SS';  url = 'https://popcorn483.github.io/ergs-showdown/';        group = 'My apps'; color = '#4D9DFF'; match = 'Showdown' },
+    [pscustomobject]@{ name = 'ERGS Showdown';             label = 'SS';  url = 'https://popcorn483.github.io/ergs-showdown/';        group = 'My apps'; color = '#4D9DFF'; match = 'ERGS Showdown' },
     [pscustomobject]@{ name = 'C# Academy';                label = 'C#';  url = 'https://popcorn483.github.io/mrbutler/';              group = 'My apps'; color = '#FF4F9A'; match = 'C# Academy' },
     [pscustomobject]@{ name = 'Mr Butler | Popcorn';       label = 'MrB'; url = 'https://popcorn483.github.io/';                       group = 'My apps'; color = '#9FB3C8'; match = 'Popcorn' }
 )
@@ -231,6 +231,13 @@ function Update-AppList {
         Add-Content -Path $MigFile -Value 'my-apps-1'
         $changed = $true
     }
+    if ($done -notcontains 'showdown-2') {
+        foreach ($x in $apps) {
+            if ([string]$x.url -match 'ergs-showdown' -and $x.PSObject.Properties['match'] -and [string]$x.match -eq 'Showdown') { $x.match = 'ERGS Showdown' }
+        }
+        Add-Content -Path $MigFile -Value 'showdown-2'
+        $changed = $true
+    }
     if ($done -notcontains 'no-imc-1') {
         $apps = @($apps | Where-Object { [string]$_.url -notmatch 'popcorn483\.github\.io/imc' })
         Add-Content -Path $MigFile -Value 'no-imc-1'
@@ -241,7 +248,7 @@ function Update-AppList {
             if ([string]$x.url -match 'popcorn483\.github\.io/ergs-christmas') {
                 $x.url = 'https://popcorn483.github.io/ergs-showdown/'
                 if ([string]$x.name -eq 'Snowball Showdown') { $x.name = 'ERGS Showdown' }
-                if ($x.PSObject.Properties['match'] -and [string]$x.match -eq 'Snowball') { $x.match = 'Showdown' }
+                if ($x.PSObject.Properties['match'] -and [string]$x.match -eq 'Snowball') { $x.match = 'ERGS Showdown' }
             }
         }
         Add-Content -Path $MigFile -Value 'showdown-1'
@@ -264,9 +271,26 @@ $ScanScript = {
         if (-not $d) { continue }
         try {
             foreach ($f in [System.IO.Directory]::EnumerateFiles($d, '*.lnk')) {
-                $icon = ''
-                try { $icon = [string]$ws.CreateShortcut($f).IconLocation } catch {}
-                [pscustomobject]@{ Name = [System.IO.Path]::GetFileNameWithoutExtension($f); Path = $f; Icon = $icon }
+                $icon = ''; $ok = $true
+                try {
+                    $sc = $ws.CreateShortcut($f)
+                    $icon = [string]$sc.IconLocation
+                    $a = [string]$sc.Arguments
+                    # browser-installed app (Chrome/Edge): skip it if that app has since been uninstalled
+                    if ($a -match '--app-id=([a-p]{32})') {
+                        $id = $Matches[1]
+                        $prof = 'Default'
+                        if ($a -match '--profile-directory=(?:"([^"]+)"|(\S+))') { $prof = if ($Matches[1]) { $Matches[1] } else { $Matches[2] } }
+                        $tp = [string]$sc.TargetPath
+                        $ud = $null
+                        if ($tp -match '\\Microsoft\\Edge\\') { $ud = Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data' }
+                        elseif ($tp -match '\\Google\\Chrome\\') { $ud = Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data' }
+                        if ($ud -and [System.IO.Directory]::Exists($ud)) {
+                            $ok = [System.IO.Directory]::Exists((Join-Path $ud "$prof\Web Applications\Manifest Resources\$id"))
+                        }
+                    }
+                } catch {}
+                if ($ok) { [pscustomobject]@{ Name = [System.IO.Path]::GetFileNameWithoutExtension($f); Path = $f; Icon = $icon } }
             }
         } catch {}
     }
@@ -522,6 +546,7 @@ function New-Tile($app) {
     $t.Background = $tb
     $t.Cursor = [System.Windows.Input.Cursors]::Hand
     $t.Tag = if ($lnk) { [string]$lnk.Path } else { [string]$app.url }
+    $t.DataContext = [string]$app.url
     $t.Uid = $hex
     $t.ToolTip = [string]$app.name
     $t.RenderTransformOrigin = New-Object System.Windows.Point 0.5, 0.5
@@ -568,7 +593,15 @@ function New-Tile($app) {
         $sc.BeginAnimation($ScaleXP, (Anim -To 1.08 -Sec 0.12))
         $sc.BeginAnimation($ScaleYP, (Anim -To 1.08 -Sec 0.12))
         $u = [string]$s.Tag
-        if ($u) { try { Start-Process $u } catch { [void][System.Windows.MessageBox]::Show("Couldn't open $u", 'AI Dock') } }
+        if ($u -match '\.lnk$' -and -not [System.IO.File]::Exists($u)) { $u = [string]$s.DataContext }
+        if ($u) {
+            try { Start-Process $u }
+            catch {
+                $w = [string]$s.DataContext
+                if ($w -and $w -ne $u) { try { Start-Process $w } catch {} }
+                else { [void][System.Windows.MessageBox]::Show("Couldn't open $u", 'AI Dock') }
+            }
+        }
     })
 
     $cm = New-Object System.Windows.Controls.ContextMenu
