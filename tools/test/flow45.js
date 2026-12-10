@@ -21,15 +21,19 @@ const heads = p => p.evaluate(() => [...document.querySelectorAll('#drList .lib-
   await ev(p, "(() => { const m = document.querySelector('#drList .dr-more button'); let n = 0; while (document.querySelector('#drList .dr-more button') && n++ < 40) document.querySelector('#drList .dr-more button').click(); })()"); await p.waitForTimeout(1500);
   const h = await heads(p);
   ok(h.length >= 5 && h.every(x => SIX.includes(x)) && h.join() === SIX.filter(x => h.includes(x)).join(), 'Drill library: the headings on the page are only the six, in order (' + h.join(', ') + ')');
-  const chips = await p.$$eval('#drTagPick [data-dt]', e => e.map(x => x.textContent));
-  ok(chips.join() === SIX.join(), 'the filter buttons are the same six headings');
-  await p.evaluate(() => document.querySelector('#drTagPick [data-dt="Tackle Technique"]').click()); await p.waitForTimeout(1200);
+  const s6 = await p.evaluate(() => { const box = document.querySelector('#s6'), vis = e => !!e && !!e.offsetParent; return {head:vis(box) ? box.querySelector('h2').textContent + ' / ' + box.querySelector('.s6-top p').textContent : '', tiles:[...box.querySelectorAll('.s6-t')].filter(vis).map(t => t.querySelector('i').textContent + ' ' + t.querySelector('b').textContent), counts:[...box.querySelectorAll('.s6-t em')].map(e => parseInt(e.textContent, 10)), fit:[...box.querySelectorAll('.s6-t')].every(t => t.scrollWidth <= t.clientWidth + 1), above:box.getBoundingClientRect().bottom <= document.querySelector('#drList').getBoundingClientRect().top + 1, old:!!(document.querySelector('#drTagPick') || {}).offsetParent,
+    secs:[...document.querySelectorAll('#drList .s6-sec')].filter(vis).map(h => h.dataset.n + ' ' + h.textContent + ' (' + h.dataset.c + ')'), big:Math.min(...[...document.querySelectorAll('#drList .s6-sec')].map(h => parseFloat(getComputedStyle(h).fontSize)))}; });
+  ok(/^The Super Six \/ The six areas we work on to build our players\.$/.test(s6.head) && s6.above, 'above the list: “' + s6.head + '”');
+  ok(s6.tiles.join() === SIX.map((x, i) => (i + 1) + ' ' + x).join() && !s6.old, 'six numbered tiles, one per section, and no other filter buttons (' + s6.tiles.join(', ') + ')');
+  ok(s6.fit && s6.counts.join() === SIX.map(k => cat.by[k] || 0).join(), 'each tile says how many drills it holds (' + s6.counts.join(', ') + ')');
+  ok(s6.secs.length >= 5 && s6.secs.every(x => /^[1-6] .+ \(\d+ drills?\)$/.test(x)) && s6.big >= 16, 'each section in the list has a clear band with its number, name and count: ' + s6.secs.slice(0, 2).join(' | '));
+  await p.evaluate(() => document.querySelector('#s6 [data-s6="Tackle Technique"]').click()); await p.waitForTimeout(1200);
   const h2 = await heads(p), nT = await p.$$eval('#drList .dr-card', e => e.filter(x => x.offsetParent).length);
-  ok(h2.join() === 'Tackle Technique' && nT > 0, 'pressing “Tackle Technique” leaves just that heading (' + nT + ' drills on the page)');
+  ok(h2.join() === 'Tackle Technique' && nT > 0 && await p.evaluate(() => document.querySelector('#s6 [data-s6="Tackle Technique"]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('#s6All')), 'tapping “Tackle Technique” shows that section alone (' + nT + ' drills on the page), with “Show all six sections” to go back');
   // add a tackle drill to the Under 14 drillbook
   const name = await p.$eval('#drList .dr-card h3', e => e.textContent.trim());
   await p.evaluate(() => { const c = document.querySelector('#drList .dr-card'); [...c.querySelectorAll('.card-a .btn')].find(b => /\+ Add/.test(b.textContent)).click(); }); await p.waitForTimeout(1500);
-  await p.evaluate(() => document.querySelector('#drTagPick [data-dt="Tackle Technique"]').click()); await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector('#s6All').click()); await p.waitForTimeout(600);
   await p.click('#drBookBar [data-bkd="mine"]'); await p.waitForTimeout(1500);
   const mine = await p.evaluate(() => { const out = []; let h = ''; document.querySelectorAll('#drList .lib-sec, #drList .dr-card').forEach(e => { if (!e.offsetParent) return; if (e.classList.contains('lib-sec')) h = e.textContent.trim(); else out.push(h + ': ' + e.querySelector('h3').textContent.trim()); }); return out; });
   ok(mine.length === 2 && mine.some(x => x === 'Tackle Technique: ' + name) && mine.some(x => /^Ball Skills: .*Lane passing/i.test(x)), 'added from the library, it shows in the Under 14 drillbook under its heading (' + mine.join(' | ') + ')');
@@ -42,5 +46,5 @@ const heads = p => p.evaluate(() => [...document.querySelectorAll('#drList .lib-
   await p.close();
   // a player sees their squad's drillbook under the same headings
   { const q = await open(b, 'player', {}); await q.goto('http://app.test/app/'); await q.waitForTimeout(7000); await q.evaluate(() => window.__int.go('drills')); await q.waitForTimeout(6000);
-    const hp = await heads(q); ok(hp.length >= 1 && hp.every(x => SIX.includes(x)), 'a player’s drills use only the six headings too (' + hp.join(', ') + ')'); await q.close(); }
+    const hp = await heads(q), pt = await q.evaluate(() => [...document.querySelectorAll('#s6 .s6-t')].filter(t => t.offsetParent).length + ' ' + ((document.querySelector('#s6 h2') || {}).textContent || '')); ok(hp.length >= 1 && hp.every(x => SIX.includes(x)) && pt === '6 The Super Six', 'a player sees the Super Six tiles and only those headings too (' + hp.join(', ') + ')'); await q.close(); }
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0); })();
