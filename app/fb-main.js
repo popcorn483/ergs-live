@@ -130,24 +130,32 @@ let WAIT_ON = false, REJECTED = false;
 // long time, and the app sat on "can't reach its database" with nothing to press. Now the first one that gets no answer ends the
 // check, and the person sees "We couldn't check your access" with Try again.
 const SLOW_MS = window.__slowMs || 10000;
-const slow = p => new Promise((res, rej) => { const t = setTimeout(() => rej({code:'unavailable'}), SLOW_MS); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
+const slow1 = p => new Promise((res, rej) => { const t = setTimeout(() => rej({code:'unavailable', timeout:true}), SLOW_MS); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
+/* One quiet second go (11 December 2026). A look-up that gets no answer, or is told the database is unavailable, is tried once more
+   before anyone sees "We couldn't check your access": the first try is often lost while the phone is still getting its connection
+   up. Only the first look-up to fail gets the second go, so the wait is at most twice ten seconds. ACCESS_WHY keeps what went
+   wrong, in plain words, for the small print on that screen: it is what tells a slow connection from a blocked one. */
+let ACCESS_WHY = '', RETRIED = false;
+const netish = e => { const c = String(e && e.code || e); return !!(e && e.timeout) || /unavailable|offline|network|deadline|failed to get/i.test(c); };
+const slow = make => slow1(make()).catch(e1 => { if (!netish(e1) || RETRIED){ if (netish(e1)) ACCESS_WHY = ACCESS_WHY || (e1.timeout ? 'no answer in ' + Math.round(SLOW_MS/1000) + ' seconds' : 'database said: ' + String(e1.code || e1)); throw e1; }
+  RETRIED = true; return new Promise(r => setTimeout(r, 800)).then(() => slow1(make())).catch(e2 => { if (netish(e2)){ const say = e => e.timeout ? 'no answer in ' + Math.round(SLOW_MS/1000) + ' seconds' : 'database said: ' + String(e.code || e); ACCESS_WHY = say(e1) === say(e2) ? say(e2) + ', twice' : say(e1) + ', then ' + say(e2); } throw e2; }); });
 const authReady = new Promise(res => { let first = true; onAuthStateChanged(auth, async u => {
   if (first){ await linkDone; if ((auth.currentUser || null) !== (u || null)) return; }   // a sign-in link being opened: let it finish, then go with the account it signed in
-  USER = u; EMAIL = u && u.email ? u.email.toLowerCase() : ''; ROLE = 'public'; ACCESS_ERR = ''; CO_ALIAS = '';
+  USER = u; EMAIL = u && u.email ? u.email.toLowerCase() : ''; ROLE = 'public'; ACCESS_ERR = ''; ACCESS_WHY = ''; RETRIED = false; CO_ALIAS = '';
   if (EMAIL){
     const PWO = pwOnly(u);   // an unproved password sign-in: player profiles only, or a request to become a player (never coach)
     if (EMAIL === ADMIN && !PWO) ROLE = 'coach';
     // C2k accounts: @c2ken.net and @c2kni.net are the same person, so a login added under either address works for both
     const twin = /@c2ken\.net$/.test(EMAIL) ? EMAIL.replace(/@c2ken\.net$/, '@c2kni.net') : /@c2kni\.net$/.test(EMAIL) ? EMAIL.replace(/@c2kni\.net$/, '@c2ken.net') : '';
     const down = () => /unavailable/.test(ACCESS_ERR);   // no answer: don't keep asking
-    const look = async col => { for (const e of [EMAIL, twin].filter(Boolean)){ if (down()) break; try { const s = await slow(getDoc(doc(fs, col, e))); if (s.exists()){ EMAIL = e; return s.data() || {}; } } catch(err){ const c = String(err && err.code || err); if (e === EMAIL || !/permission/.test(c)) ACCESS_ERR = c; } } return null; };
+    const look = async col => { for (const e of [EMAIL, twin].filter(Boolean)){ if (down()) break; try { const s = await slow(() => getDoc(doc(fs, col, e))); if (s.exists()){ EMAIL = e; return s.data() || {}; } } catch(err){ const c = String(err && err.code || err); if (e === EMAIL || !/permission/.test(c)) ACCESS_ERR = c; } } return null; };
     if (ROLE !== 'coach' && !PWO){ let c = await look('coaches');
       // a coach's other email: coaches/<other> just points at their main record, and they are that coach whichever email they use
-      if (c && c.aliasOf){ const main = String(c.aliasOf).toLowerCase(); try { const s = await slow(getDoc(doc(fs, 'coaches', main))); if (s.exists() || main === ADMIN){ CO_ALIAS = EMAIL; EMAIL = main; c = s.exists() ? s.data() || {} : {}; } } catch(e){} }
+      if (c && c.aliasOf){ const main = String(c.aliasOf).toLowerCase(); try { const s = await slow(() => getDoc(doc(fs, 'coaches', main))); if (s.exists() || main === ADMIN){ CO_ALIAS = EMAIL; EMAIL = main; c = s.exists() ? s.data() || {} : {}; } } catch(e){} }
       if (c){ ROLE = 'coach'; COACH = c; } }
     if (ROLE !== 'coach' && !down()){ let p = await look('players');
       // a second sign-in email: players/<second> just points at the player's main record, and they act as that player
-      if (p && p.aliasOf){ const main = String(p.aliasOf).toLowerCase(); ALIAS_REL = p.rel === 'guardian' ? 'guardian' : 'self'; ALIAS_NAME = String(p.gname || ''); p = null; try { const s = await slow(getDoc(doc(fs, 'players', main))); if (s.exists()){ ALIAS = EMAIL; EMAIL = main; p = s.data() || {}; } } catch(e){ ACCESS_ERR = String(e && e.code || e); } }
+      if (p && p.aliasOf){ const main = String(p.aliasOf).toLowerCase(); ALIAS_REL = p.rel === 'guardian' ? 'guardian' : 'self'; ALIAS_NAME = String(p.gname || ''); p = null; try { const s = await slow(() => getDoc(doc(fs, 'players', main))); if (s.exists()){ ALIAS = EMAIL; EMAIL = main; p = s.data() || {}; } } catch(e){ ACCESS_ERR = String(e && e.code || e); } }
       // a parent signed in before their child, so their email is the main one: a coach marks it (mainRel) and they get the parent's view
       if (p && !ALIAS && p.mainRel === 'guardian'){ ALIAS = EMAIL; ALIAS_REL = 'guardian'; ALIAS_NAME = String(p.gname || ''); }
       if (p){ ROLE = 'player'; PLAYER = p; } }
@@ -156,7 +164,7 @@ const authReady = new Promise(res => { let first = true; onAuthStateChanged(auth
   // not on a list yet: leave a request so the coaches see them waiting (needs the requests rule in Firebase).
   // Not when the check itself didn't get an answer (no connection, or the database's daily allowance is used up): they may well be
   // on a list, and a request would put a coach or player among the people waiting for access.
-  if (EMAIL && ROLE === 'public' && (!pwOnly(u) || C2K(EMAIL)) && (!ACCESS_ERR || /permission/.test(ACCESS_ERR))){ try { let had = null; let hadErr = false; try { const r0 = await slow(getDoc(doc(fs, 'requests', EMAIL))); had = r0.exists() ? r0.data() : null; } catch(x){ hadErr = /unavailable/.test(String(x && x.code || '')); }   // keep the name, squad and position they told us
+  if (EMAIL && ROLE === 'public' && (!pwOnly(u) || C2K(EMAIL)) && (!ACCESS_ERR || /permission/.test(ACCESS_ERR))){ try { let had = null; let hadErr = false; try { const r0 = await slow(() => getDoc(doc(fs, 'requests', EMAIL))); had = r0.exists() ? r0.data() : null; } catch(x){ hadErr = /unavailable/.test(String(x && x.code || '')); }   // keep the name, squad and position they told us
     REJECTED = !!(had && had.rejected);   // a coach rejected this request: it isn't sent again (the rules refuse it too)
     // (not waited for: a write is only confirmed when the server answers, and with no signal that held up the whole app)
     if (!REJECTED && !hadErr) setDoc(doc(fs, 'requests', EMAIL), Object.assign({photo:(USER.photoURL || '').slice(0, 500), at:Date.now()}, pwOnly(u) ? {pw:true} : {}, had && had.sent ? {} : {name:(USER.displayName || '').slice(0, 100)}), {merge:true}).catch(() => {}); } catch(e){} }
@@ -432,7 +440,7 @@ const USERAPI = {
 const DOWNLOADS = { async save({filename, data}){ const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } };
 
 window.ERGS_AUTH = {
-  get email(){ return EMAIL; }, get alias(){ return ALIAS; }, get aliasRel(){ return ALIAS ? ALIAS_REL : ''; }, get aliasName(){ return ALIAS_NAME; }, get accessErr(){ return ACCESS_ERR; }, get role(){ return ROLE; }, get player(){ return PLAYER; }, get coach(){ return EMAIL === ADMIN ? Object.assign({}, COACH || {}, {scope:'admin'}) : COACH; },
+  get email(){ return EMAIL; }, get alias(){ return ALIAS; }, get aliasRel(){ return ALIAS ? ALIAS_REL : ''; }, get aliasName(){ return ALIAS_NAME; }, get accessErr(){ return ACCESS_ERR; }, get accessWhy(){ return ACCESS_WHY; }, get role(){ return ROLE; }, get player(){ return PLAYER; }, get coach(){ return EMAIL === ADMIN ? Object.assign({}, COACH || {}, {scope:'admin'}) : COACH; },
   // second sign-in emails live in players/ but aren't players in their own right: listFull leaves them out, aliases() lists them
   async listFull(kind){ const all = await window.ERGS_AUTH.listRaw(kind); return kind === 'players' || kind === 'coaches' ? all.filter(d => !d.aliasOf) : all; },
   // a coach's other emails (coaches/<other> = {aliasOf: main}); coachAlias is the email this coach actually signed in with, when it isn't their main one

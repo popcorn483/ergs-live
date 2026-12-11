@@ -124,7 +124,8 @@ const desc = q => q.path + (q.cons && q.cons.length ? ' [' + q.cons.map(c => c.c
 
 /* ---------- reads ---------- */
 const later = ms => new Promise(r => setTimeout(r, ms || 2));
-export async function getDoc(ref){ if (W.__hangGet && W.__hangGet.test(ref.path)) await new Promise(() => {});   // a look-up that never gets an answer (a very poor connection)
+export async function getDoc(ref){ if (W.__hangOnce && W.__hangOnce.test(ref.path)){ W.__hangOnce = null; W.__hungOnce = (W.__hungOnce || 0) + 1; await new Promise(() => {}); }   // only the first look-up is lost (the phone was still connecting)
+  if (W.__hangGet && W.__hangGet.test(ref.path)) await new Promise(() => {});   // a look-up that never gets an answer (a very poor connection)
   if (NET.off){ await later(OFFD()); if (NET.off) throw offErr('get ' + ref.path); } await later(); if (W.__quotaRead) throw usedUp(); const a = allow(ref.path, false); if (!a.ok) throw denied('get ' + ref.path); note('read', 'get ' + ref.path, 1, a.cost); return dsnap(ref, store.get(ref.path)); }
 export const getDocFromServer = getDoc;
 export async function getDocs(q){ if (NET.off){ await later(OFFD()); if (NET.off){ note('offline', 'list (answered from the device: empty) ' + desc(q), 0, 0); return qsnap(q, [], META(true)); } }
