@@ -2148,7 +2148,14 @@ function openEv(m, k, s, pending){
     for (const x of prev){ const e = kicks(x).filter(e => e.s === usOf(x)).pop(); if (e){ lastKicker = e; kickFrom = 'before'; break; } } }
   /* the popup says what is being scored with a picture (ball for a try, posts for a kick, a card), whose side it is for, and asks
      only for the player; the minute is filled in and tucked beside it. Scored / Missed are the two buttons, nothing else to set. */
+  /* THE SCORE, on the popup (11 December 2026): what people on the touchline ask while a conversion is being lined up. It counts the
+     try that is being converted (not yet saved at that point), and on the try's own popup it counts that try too, so it is the
+     score to call out. For a penalty, drop goal or card it is simply the score as it stands. */
+  const sc = score(m).slice(); (pending || []).forEach(e => { sc[e.s === 'H' ? 0 : 1] += ptsOf(e); });
+  const withThis = !after && (k === 'try' || k === 'pt'); if (withThis) sc[s === 'H' ? 0 : 1] += PTS[k] || 0;
+  const scLine = `<p class="ev-sc" aria-label="${after ? 'Score with the try' : withThis ? 'Score with this try' : 'Current score'}: ${esc(dnS(m, 'H'))} ${sc[0]}, ${esc(dnS(m, 'A'))} ${sc[1]}"><small>${after ? 'Score with the try' : withThis ? 'Score with this try' : 'Current score'}</small><span class="h">${esc(dnS(m, 'H'))}</span><b>${sc[0]} – ${sc[1]}</b><span class="a">${esc(dnS(m, 'A'))}</span></p>`;
   openDialog(`<div class="ev-head ${k}"><span class="ev-ico" aria-hidden="true">${evIcon(k)}</span><div><h2>${after ? 'Conversion' : EVK[k][0]}</h2><p>${crest(team)}<span>${esc(dn(team))}</span>${PTS[k] ? `<b>+${PTS[k]}</b>` : ''}</p></div></div>
+    ${scLine}
     ${kick ? '<div data-seg="res" data-val="ok" hidden></div>' : ''}
     <div class="ev-row"><div class="field"><label class="label" for="evWho">${kick ? 'Kicker' : 'Player'}${players.length ? ' (name or number)' : ''}</label><input class="input" id="evWho" maxlength="40" list="evNames" autocomplete="off" value="${esc(lastKicker ? lastKicker.p : !ours && usOf(m) ? OPP_PLAYER : '')}"><datalist id="evNames">${players.map(p => `<option value="${esc(p.name)}" label="#${esc(p.n)}">`).join('')}${[...used].filter(n => !players.some(p => p.name === n)).map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
       <div class="field ev-min"><label class="label" for="evMin">Min</label><input class="input" id="evMin" type="number" inputmode="numeric" min="0" max="120" value="${minuteNow(m)}"></div></div>
