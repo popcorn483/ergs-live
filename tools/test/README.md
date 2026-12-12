@@ -60,3 +60,4 @@ When `firestore.rules` changes, change `canWrite` / `RD` in `fake/firebase-fires
 - `flow43.js` (STUB3=1): Squads, merging players who are in the list more than once (the warning above the list, Merge all, sign-ins following the kept entry, and “Merge with…” on an opened player).
 - `flow44.js` (STUB3=1): Enniskillen RFC is not ERGS (own crest, ERFC renamed to "Enniskillen RFC" in both apps), "Their team" on the ERGS Live match form, and names edited on the fixtures graphic.
 - `flow45.js` (STUB3=1): Training drills, the six headings only (library, squad drillbook, filter buttons, player view) and the Heading box in Drill details.
+- `flow46.js` (STUB3=1): Squads, sign-in emails to players who have never opened the app (tick some, a squad or all; the 5-a-day link limit) and each squad's not-on-the-app list sent to its coaches.

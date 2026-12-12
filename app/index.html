@@ -15169,7 +15169,7 @@ function welcomeHTML(o){
   </td></tr>
   <tr><td style="padding:18px 36px 30px;font-family:Arial,Helvetica,sans-serif">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5F6FA;border-radius:10px"><tr><td style="padding:16px 18px;font-size:14px;line-height:1.6;color:#3A4466">
-      <b style="color:#1C2342">Signing in</b><br>${o.accepted ? `You’re already signed up: just open the app and sign in with <b>${e(o.email)}</b> as before. If it still says you’re waiting, close the app and open it again.` : `Press <b>Sign in with Google</b> and choose <b>${e(o.email)}</b>, the account this email was sent to.`} On a phone, open the menu and choose <b>Add to Home Screen</b> to keep the app one tap away.
+      <b style="color:#1C2342">Signing in</b><br>${o.accepted ? `You’re already signed up: just open the app and sign in with <b>${e(o.email)}</b> as before. If it still says you’re waiting, close the app and open it again.` : isC2k(o.email) ? `Choose <b>Player</b>, type <b>${e(o.email)}</b> and choose a password of your own.` : `Press <b>Sign in with Google</b> and choose <b>${e(o.email)}</b>, the account this email was sent to.`} On a phone, open the menu and choose <b>Add to Home Screen</b> to keep the app one tap away.
     </td></tr></table>
     <p style="margin:18px 0 0;font-size:13px;line-height:1.6;color:#8A90A8">Button not working? Copy this link into your browser:<br><a href="${APP_LINK}" style="color:#1C2342">${APP_LINK}</a></p>
   </td></tr>
@@ -15179,7 +15179,7 @@ function welcomeHTML(o){
 </table></td></tr></table></bo` + `dy></ht` + `ml>`;
 }
 const welcomeSubject = o => o.accepted ? (o.kind === 'coaches' ? 'You’re in: ERGS Rugby coach access confirmed' : `You’re in the ERGS ${o.team ? paTeamName(o.team) : 'Rugby'} squad`) : o.kind === 'coaches' ? 'Welcome to ERGS Rugby, coach' : 'Welcome to ERGS Rugby';
-const welcomeText = o => `Hi${o.name ? ' ' + String(o.name).split(/\s+/)[0] : ''},\n\n${o.accepted ? `Your request has been accepted: you're now in ${o.kind === 'coaches' ? 'as a coach' : 'the ' + (o.team ? paTeamName(o.team) : 'ERGS') + ' squad'}.` : `You've been added to the ERGS Rugby app.`} Open it here and sign in with Google using ${o.email}:\n\n${APP_LINK}\n\nSee you at training,\nERGS Rugby`;
+const welcomeText = o => `Hi${o.name ? ' ' + String(o.name).split(/\s+/)[0] : ''},\n\n${o.accepted ? `Your request has been accepted: you're now in ${o.kind === 'coaches' ? 'as a coach' : 'the ' + (o.team ? paTeamName(o.team) : 'ERGS') + ' squad'}.` : `You've been added to the ERGS Rugby app.`} Open it here and ${isC2k(o.email) ? 'choose Player, type ' + o.email + ' and choose a password of your own' : 'sign in with Google using ' + o.email}:\n\n${APP_LINK}\n\nSee you at training,\nERGS Rugby`;
 async function sendWelcome(o){
   const c = mailCfg();
   const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({service_id:c.service, template_id:c.template, user_id:c.key,
@@ -20798,11 +20798,11 @@ const nsuTeam = p => { const t = sqNorm(p.t); return t === 'SENIOR' ? sqXvName(p
 async function nsuLoad(){
   const A = window.ERGS_AUTH; let pl = [], al = []; pl = await A.listFull('players'); try { if (A.aliases) al = await A.aliases(); } catch(e){}
   const seen = typeof seenBy === 'function' ? seenBy() : {}, byRid = new Map(), byName = new Map();
-  pl.filter(d => !d.aliasOf).forEach(d => { const emails = [d.id].concat(al.filter(a => String(a.aliasOf).toLowerCase() === String(d.id).toLowerCase()).map(a => a.id)), last = Math.max(0, ...emails.map(e => seen[String(e).toLowerCase()] || 0)), o = {last};
+  pl.filter(d => !d.aliasOf).forEach(d => { const emails = [d.id].concat(al.filter(a => String(a.aliasOf).toLowerCase() === String(d.id).toLowerCase()).map(a => a.id)), last = Math.max(0, ...emails.map(e => seen[String(e).toLowerCase()] || 0)), o = {last, email:String(d.id).toLowerCase(), invAt:+d.invAt || 0};
     if (d.rid) byRid.set(d.rid, o); if (d.name) byName.set(normName(d.name), o); });
   const order = sqTeams();
   return clone(roster()).filter(p => ((p.f || '') + (p.l || '')).trim()).map(p => { const name = ((p.f || '') + ' ' + (p.l || '')).trim(), acc = byRid.get(p.id) || byName.get(normName(name)) || null, t = sqNorm(p.t);
-    return {name, l:p.l || '', team:nsuTeam(p), ord:(order.indexOf(t) + 1 || 99)*10 + (t === 'SENIOR' ? ['1XV', '2XV', '3XV'].indexOf(p.xv || sqXvOf(p.t)) : 0), state:!acc ? 'none' : acc.last ? 'ok' : 'never'}; });
+    return {name, l:p.l || '', team:nsuTeam(p), ord:(order.indexOf(t) + 1 || 99)*10 + (t === 'SENIOR' ? ['1XV', '2XV', '3XV'].indexOf(p.xv || sqXvOf(p.t)) : 0), state:!acc ? 'none' : acc.last ? 'ok' : 'never', sq:t, email:acc ? acc.email : '', invAt:acc ? acc.invAt : 0}; });
 }
 async function nsuOpen(){
   let all; try { all = await nsuLoad(); } catch(e){ toast('The sign-in list couldn’t be read. Try again in a moment.'); return; }
@@ -20815,7 +20815,8 @@ async function nsuOpen(){
       <div class="nsu-opts"><select class="input" id="nsuTeam" aria-label="Squad"><option value="">All squads</option>${teams.map(t => `<option ${NSU.team === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <label class="check"><input type="checkbox" id="nsuNever" ${NSU.never ? 'checked' : ''}> Include players who have never opened the app</label></div>
       <div class="nsu-list">${rows.length ? [...groups].map(([t, L]) => `<section><h3>${esc(t)} <small>${L.length}</small></h3><ul>${L.map(r => `<li>${esc(r.name)}${r.state === 'never' ? ' <em>never opened</em>' : ''}</li>`).join('')}</ul></section>`).join('') : '<p class="nsu-none">Everyone here has signed up. 🎉</p>'}</div>
-      <div class="dlg-a"><button type="button" class="btn" id="nsuCopy" ${rows.length ? '' : 'disabled'}>Copy list</button><button type="button" class="btn ghost" id="nsuCsv" ${rows.length ? '' : 'disabled'}>Download spreadsheet</button>${navigator.share ? `<button type="button" class="btn ghost" id="nsuShare" ${rows.length ? '' : 'disabled'}>Share</button>` : ''}<span style="flex:1"></span>${isAdminCoach() && nNone ? '<button type="button" class="btn primary" id="nsuAdd">Add emails</button>' : ''}<button type="button" class="btn ghost" data-tclose>Close</button></div>`, d => {
+      <div class="dlg-a"><button type="button" class="btn" id="nsuCopy" ${rows.length ? '' : 'disabled'}>Copy list</button><button type="button" class="btn ghost" id="nsuCsv" ${rows.length ? '' : 'disabled'}>Download spreadsheet</button>${navigator.share ? `<button type="button" class="btn ghost" id="nsuShare" ${rows.length ? '' : 'disabled'}>Share</button>` : ''}<span style="flex:1"></span>${isAdminCoach() ? '<button type="button" class="btn" id="nsuCo">Send to coaches</button>' : ''}${isAdminCoach() && nNever ? '<button type="button" class="btn" id="nsuInv">Sign-in emails</button>' : ''}${isAdminCoach() && nNone ? '<button type="button" class="btn primary" id="nsuAdd">Add emails</button>' : ''}<button type="button" class="btn ghost" data-tclose>Close</button></div>`, d => {
+      { const b = d.querySelector('#nsuCo'); if (b) b.onclick = () => { tagModalClose(); nsuToCoaches(); }; const i = d.querySelector('#nsuInv'); if (i) i.onclick = () => { tagModalClose(); slOpen(); }; }
       d.closest('.dialog') && d.closest('.dialog').classList.add('pa-wide');
       { const ad = d.querySelector('#nsuAdd'); if (ad) ad.onclick = () => { tagModalClose(); naQuick(); }; }
       d.querySelector('#nsuTeam').onchange = e => { NSU.team = e.target.value; draw(); };
@@ -20853,6 +20854,97 @@ function accWhyLine(A, c, quota, net){
   return ['Tried twice', why, navigator.onLine === false ? 'phone says it is offline' : 'phone says it is online', cn.effectiveType ? 'connection ' + cn.effectiveType + (cn.saveData ? ', data saver on' : '') : '', String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0')].filter(Boolean).join(' · ');
 }
 (() => { const st = document.createElement('style'); st.textContent = '.rq-why{margin:10px 0 0;font-size:11.5px;line-height:1.4;color:var(--mute);opacity:.85}'; document.head.appendChild(st); })();
+/* =============================== CHASING SIGN-UPS (12 December 2026) ===============================
+   Two things from "Who's not on the app yet", both for full access coaches:
+   1. SEND TO COACHES: each squad's coaches are emailed their own squad's list: who has no sign-in yet, and who has one but has
+      never opened the app. Sent automatically when welcome emails (EmailJS) are set up; otherwise each squad has "Open email",
+      which opens a ready-written message to that squad's coaches in the coach's own mail app.
+   2. SIGN-IN EMAILS for players who have an email on file but have never opened the app (often typed in by a coach). Tick who
+      to send to, a whole squad, or everyone. Three ways to send, because each has a limit:
+        - an invitation email to each (EmailJS, when set up): says exactly how to sign in with that address;
+        - one email from the coach's own mail app, everyone in Bcc: no limit and no setup;
+        - a one-tap sign-in link to each (Firebase): the free plan sends only 5 a day, so it stops when refused and says who is left.
+      When each player was last sent one is kept on their record (invAt) and shown, so nobody is chased twice in a day by mistake. */
+const SL = {pick:new Set(), busy:false};
+const slC2kHow = 'Open the app, choose Player, type this school email address and choose a password of your own.';
+const slHow = email => isC2k(email) ? slC2kHow : 'Open the app, choose Player and press Sign in with Google, using this email address.';
+const slAgo = t => { const d = (Date.now() - t)/864e5; return d < 1/24 ? 'just now' : d < 1 ? Math.round(d*24) + ' h ago' : Math.round(d) + ' d ago'; };
+async function slOpen(){
+  if (!isAdminCoach()) return; let all; try { all = await nsuLoad(); } catch(e){ toast('The sign-in list couldn’t be read. Try again in a moment.'); return; }
+  const rows = all.filter(r => r.state === 'never' && r.email).sort((a, b) => a.ord - b.ord || a.l.localeCompare(b.l) || a.name.localeCompare(b.name));
+  [...SL.pick].forEach(e => { if (!rows.some(r => r.email === e)) SL.pick.delete(e); });
+  if (!rows.length){ tagModal(`<h2>Sign-in emails</h2><p>Everyone with an email on file has opened the app. Players with no email yet are under “Add emails”.</p><div class="dlg-a"><button type="button" class="btn" data-tclose>Close</button></div>`); return; }
+  const groups = new Map(); rows.forEach(r => { groups.has(r.team) || groups.set(r.team, []); groups.get(r.team).push(r); });
+  tagModal(`<h2>Sign-in emails</h2><p class="as-sub">${rows.length} ${rows.length === 1 ? 'player has' : 'players have'} an email on file but ${rows.length === 1 ? 'has' : 'have'} never opened the app. Tick who to send to.</p>
+    <div class="sl-top"><button type="button" class="lnk-btn" id="slAll">Tick everyone</button><button type="button" class="lnk-btn" id="slNone">Untick everyone</button><span id="slN" aria-live="polite"></span></div>
+    <div class="sl-list">${[...groups].map(([t, L], gi) => `<section><h3><label><input type="checkbox" data-slg="${gi}"> ${esc(t)} <small>${L.length}</small></label></h3><ul>${L.map(r => `<li><label><input type="checkbox" data-sle="${esc(r.email)}" data-g="${gi}" ${SL.pick.has(r.email) ? 'checked' : ''}><span><b>${esc(r.name)}</b><small>${esc(r.email)}${r.invAt ? ' · sent ' + esc(slAgo(r.invAt)) : ''}</small></span></label></li>`).join('')}</ul></section>`).join('')}</div>
+    <p class="sl-msg" id="slMsg" role="status"></p>
+    <div class="sl-send">${mailReady() ? '<button type="button" class="btn primary" id="slInv" title="An email to each player saying how to sign in with their address">Send invitation emails</button>' : ''}
+      <button type="button" class="btn ${mailReady() ? '' : 'primary'}" id="slMail" title="One email from your own mail app, with everyone in Bcc">Write one email to them</button>
+      <button type="button" class="btn ghost" id="slLink" title="A one-tap sign-in link to each. The free plan sends 5 a day">Send one-tap links <small>(5 a day)</small></button>
+      <button type="button" class="btn ghost" id="slCopy">Copy addresses</button><span style="flex:1"></span><button type="button" class="btn ghost" data-tclose>Close</button></div>`, d => {
+    d.closest('.dialog') && d.closest('.dialog').classList.add('pa-wide');
+    const boxes = () => [...d.querySelectorAll('[data-sle]')], picked = () => rows.filter(r => SL.pick.has(r.email)), msg = t => { d.querySelector('#slMsg').textContent = t; };
+    const sync = () => { SL.pick = new Set(boxes().filter(b => b.checked).map(b => b.dataset.sle)); const n = SL.pick.size; d.querySelector('#slN').textContent = n ? n + ' ticked' : 'Nobody ticked';
+      d.querySelectorAll('[data-slg]').forEach(g => { const mine = boxes().filter(b => b.dataset.g === g.dataset.slg), on = mine.filter(b => b.checked).length; g.checked = on === mine.length; g.indeterminate = on > 0 && on < mine.length; });
+      ['#slInv', '#slMail', '#slLink', '#slCopy'].forEach(q => { const b = d.querySelector(q); if (b) b.disabled = !n || SL.busy; }); };
+    boxes().forEach(b => b.onchange = sync); d.querySelectorAll('[data-slg]').forEach(g => g.onchange = () => { boxes().filter(b => b.dataset.g === g.dataset.slg).forEach(b => { b.checked = g.checked; }); sync(); });
+    d.querySelector('#slAll').onclick = () => { boxes().forEach(b => { b.checked = true; }); sync(); }; d.querySelector('#slNone').onclick = () => { boxes().forEach(b => { b.checked = false; }); sync(); };
+    const stamp = async r => { r.invAt = Date.now(); try { await ERGS_AUTH.setAccess('players', r.email, {invAt:r.invAt}); } catch(e){} const li = d.querySelector(`[data-sle="${CSS.escape(r.email)}"]`); if (li){ li.checked = false; const sm = li.parentElement.querySelector('small'); if (sm) sm.textContent = r.email + ' · sent just now'; } };
+    // one after another, so a refusal part-way leaves a clear account of who got one
+    const run = async (kind, send) => { if (SL.busy) return; const todo = picked(); SL.busy = true; sync(); let done = 0, stop = '', bad = [];
+      for (const r of todo){ msg(`Sending ${done + bad.length + 1} of ${todo.length}…`);
+        try { await send(r); await stamp(r); done++; } catch(e){ const c = String(e && (e.code || e.message) || e); if (/quota|too-many|limit/i.test(c)){ stop = kind === 'link' ? 'Firebase’s free plan sends 5 sign-in links a day for everyone, and today’s have run out.' : 'The email service has reached its limit.'; break; } bad.push(r.name); }
+        await new Promise(res => setTimeout(res, 350)); }
+      SL.busy = false; sync(); const left = todo.length - done;
+      msg(`${done ? 'Sent to ' + done + (done === 1 ? ' player' : ' players') + '.' : 'None were sent.'}${stop ? ' ' + stop + ' ' + left + (left === 1 ? ' is' : ' are') + ' still ticked: use “Write one email to them”, or send the rest tomorrow.' : bad.length ? ' Didn’t send to: ' + bad.join(', ') + '. They are still ticked.' : ''}`);
+      try { if (typeof auLog === 'function' && done) auLog(kind === 'link' ? 'Sent sign-in links' : 'Sent sign-in invitations', 'Squads', done + ' players who had never opened the app'); } catch(e){} if (typeof LG !== 'undefined') LG.at = 0; };
+    { const b = d.querySelector('#slInv'); if (b) b.onclick = () => run('invite', r => sendWelcome({kind:'players', email:r.email, name:r.name, team:r.sq, invite:true, from:(ERGS_AUTH.coach || {}).name || ''})); }
+    d.querySelector('#slLink').onclick = () => run('link', r => ERGS_AUTH.sendLink(r.email, APP_LINK, true));
+    d.querySelector('#slCopy').onclick = async () => { try { await navigator.clipboard.writeText(picked().map(r => r.email).join('; ')); msg(picked().length + ' addresses copied. Paste them into the Bcc line of an email.'); } catch(e){ msg('Copying isn’t allowed here.'); } };
+    d.querySelector('#slMail').onclick = async () => { const P = picked(), c2 = P.some(r => isC2k(r.email)), g = P.some(r => !isC2k(r.email));
+      const body = `Hi,\n\nYou have been added to the ERGS Rugby app but haven't opened it yet. It has your squad's playbook and drills, fixtures, live scores and match photos.\n\nOpen it here:\n${APP_LINK}\n\nTo sign in, choose Player and use the email address this message was sent to.${c2 ? '\n- School (C2k) address: type it in and choose a password of your own.' : ''}${g ? '\n- Gmail or other Google address: press Sign in with Google.' : ''}\n\nOn a phone, use Add to Home Screen to keep the app one tap away.\n\nERGS Rugby`;
+      const url = 'mailto:?bcc=' + encodeURIComponent(P.map(r => r.email).join(',')) + '&subject=' + encodeURIComponent('ERGS Rugby app: how to sign in') + '&body=' + encodeURIComponent(body);
+      if (url.length > 6000){ try { await navigator.clipboard.writeText(P.map(r => r.email).join('; ')); } catch(e){} msg('That is too many addresses for one link, so they have been copied instead: paste them into the Bcc line. Or tick one squad at a time.'); return; }
+      location.href = url; for (const r of P) await stamp(r); sync(); msg('Your mail app should have opened with ' + P.length + (P.length === 1 ? ' address' : ' addresses') + ' in Bcc. They are marked as sent.'); };
+    sync(); });
+}
+/* the list for each squad, to that squad's coaches */
+async function nsuToCoaches(){
+  if (!isAdminCoach()) return; let all, co; try { all = await nsuLoad(); co = (await ERGS_AUTH.listFull('coaches')).filter(c => !c.aliasOf); } catch(e){ toast('The lists couldn’t be read. Try again in a moment.'); return; }
+  const day = new Date().toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}), squads = [];
+  PA_TEAMS.map(x => x[0]).forEach(t => { const L = all.filter(r => r.sq === t && r.state !== 'ok'); if (!L.length) return;
+    const to = co.filter(c => c.scope && c.scope !== 'admin' && c.scope !== 'all' && coAccess(c).teams.includes(t)), none = L.filter(r => r.state === 'none'), never = L.filter(r => r.state === 'never');
+    const part = (title, A) => A.length ? `${title} (${A.length})\n` + A.map(r => `- ${r.name}${t === 'SENIOR' ? ' (' + r.team + ')' : ''}`).join('\n') + '\n\n' : '';
+    const text = `${paTeamName(t)}: players not on the ERGS Rugby app yet (${day})\n\n` + part('No sign-in yet: we need an email address for them', none) + part('Have a sign-in but have never opened the app', never) + `Could you remind them at training? Anyone with no sign-in can give you their email address to pass on, or ask to join from the app:\n${APP_LINK}\n\nERGS Rugby`;
+    squads.push({t, name:paTeamName(t), to, none, never, text, subject:`${paTeamName(t)}: ${L.length} ${L.length === 1 ? 'player' : 'players'} not on the ERGS Rugby app yet`}); });
+  if (!squads.length){ toast('Everyone on the squad lists has opened the app.'); return; }
+  const auto = mailReady();
+  tagModal(`<h2>Send to coaches</h2><p class="as-sub">Each squad’s coaches get their own squad’s list: who has no sign-in yet, and who has one but has never opened the app.${auto ? '' : ' Automatic emails aren’t set up, so each squad has “Open email”, which opens the message in your own mail app.'}</p>
+    <div class="sl-list">${squads.map((q, i) => `<section class="nc-sq"><h3><label>${auto ? `<input type="checkbox" data-nc="${i}" ${q.to.length ? 'checked' : 'disabled'}> ` : ''}${esc(q.name)} <small>${q.none.length} no sign-in · ${q.never.length} never opened</small></label></h3>
+      <p class="nc-to">${q.to.length ? 'To: ' + q.to.map(c => esc(c.name || c.id)).join(', ') : 'No coach is set for this squad in Coaches.'}</p>${auto ? '' : `<a class="btn ${q.to.length ? '' : 'ghost'}" data-ncm="${i}" href="mailto:${q.to.map(c => encodeURIComponent(c.id)).join(',')}?subject=${encodeURIComponent(q.subject)}&body=${encodeURIComponent(q.text)}">Open email</a>`}<button type="button" class="btn ghost" data-ncc="${i}">Copy</button></section>`).join('')}</div>
+    <p class="sl-msg" id="ncMsg" role="status"></p>
+    <div class="dlg-a">${auto ? '<button type="button" class="btn primary" id="ncGo">Send</button>' : ''}<span style="flex:1"></span><button type="button" class="btn ghost" data-tclose>Close</button></div>`, d => {
+    d.closest('.dialog') && d.closest('.dialog').classList.add('pa-wide'); const msg = t => { d.querySelector('#ncMsg').textContent = t; };
+    d.querySelectorAll('[data-ncc]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(squads[+b.dataset.ncc].text); msg(squads[+b.dataset.ncc].name + ' list copied.'); } catch(e){ msg('Copying isn’t allowed here.'); } });
+    const go = d.querySelector('#ncGo'); if (go) go.onclick = async () => { const todo = [...d.querySelectorAll('[data-nc]:checked')].map(b => squads[+b.dataset.nc]); if (!todo.length){ msg('Tick at least one squad.'); return; } go.disabled = true; let n = 0, bad = [];
+      const c = mailCfg(), html = t => '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1C2342;white-space:pre-wrap">' + esc(t) + '</div>';
+      for (const q of todo) for (const k of q.to){ msg(`Sending ${n + bad.length + 1}…`); const body = `Hi ${String(k.name || '').split(/\s+/)[0] || 'coach'},\n\n` + q.text;
+        try { const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({service_id:c.service, template_id:c.template, user_id:c.key, template_params:{to_email:k.id, to_name:k.name || '', subject:q.subject, html:html(body), text:body, reply_to:c.replyTo || 'ergsrugby@gmail.com', from_name:c.fromName || 'ERGS Rugby'}})}); if (!r.ok) throw new Error('refused'); n++; } catch(e){ bad.push((k.name || k.id) + ' (' + q.name + ')'); } }
+      go.disabled = false; msg(`${n ? 'Sent ' + n + (n === 1 ? ' email' : ' emails') + '.' : 'None were sent.'}${bad.length ? ' Didn’t send to: ' + bad.join(', ') + '. Use Copy and send those yourself.' : ''}`);
+      try { if (typeof auLog === 'function' && n) auLog('Sent not-on-the-app lists to coaches', 'Squads', todo.map(q => q.name).join(', ')); } catch(e){} }; });
+}
+(() => { const q = $('#sqQuick') || $('#sqNsu'); if (q){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.id = 'sqInvite'; b.textContent = 'Sign-in emails'; b.title = 'Email players who have an email on file but have never opened the app'; b.onclick = slOpen; q.after(b); }
+  const st = document.createElement('style'); st.textContent = `
+.sl-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:8px 0}.sl-top span{margin-left:auto;color:var(--mute);font-size:13px}
+.sl-list{display:grid;gap:12px;max-height:min(50vh,460px);overflow-y:auto;margin:6px 0 10px;padding-right:4px}
+.sl-list section{border:1px solid var(--rule);border-radius:10px;padding:8px 12px 10px}
+.sl-list h3{margin:0 0 4px;font-size:15px}.sl-list h3 label{display:flex;align-items:center;gap:8px;cursor:pointer}.sl-list h3 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.sl-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 14px}
+.sl-list li label{display:flex;align-items:flex-start;gap:9px;padding:6px 0;cursor:pointer;min-height:40px}.sl-list input[type=checkbox]{flex:none;width:18px;height:18px;margin-top:2px;accent-color:var(--flood)}
+.sl-list li span{display:grid;min-width:0}.sl-list li b{font-weight:600}.sl-list li small{color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.sl-msg{min-height:20px;margin:0 0 8px;color:#f0b24a;font-size:13.5px}.sl-send{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sl-send .btn small{font-weight:400;opacity:.8}
+.nc-sq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.nc-sq h3{flex:1 1 100%}.nc-to{flex:1 1 220px;margin:0;color:var(--mute);font-size:13px}.nc-sq .btn{min-height:36px}`; document.head.appendChild(st); })();
 /* =============================== MERGE PLAYERS (6 December 2026) ===============================
    The same player can end up in Squads twice (typed in, pasted, nominated, or added with a sign-in). Squads now says when a name
    is in the list more than once and merges the entries into one: the kept entry takes any headshot, position or XV the others

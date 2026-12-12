@@ -23,6 +23,6 @@ export async function signInWithRedirect(){ }
 export async function getRedirectResult(){ return null; }
 export function onAuthStateChanged(auth, cb){ pwStart(); subs.add(cb); setTimeout(() => cb(AUTH.currentUser), 0); return () => subs.delete(cb); }
 export async function signOut(auth){ if (auth && auth.second) return; W.__fakeUser = null; W.__fakePwStart = ''; try { sessionStorage.removeItem('fakePwUser'); } catch(e){} try { sessionStorage.setItem('fakeSignedOut', '1'); } catch(e){} subs.forEach(f => f(null)); }
-export async function sendSignInLinkToEmail(){ }
+export async function sendSignInLinkToEmail(a, email){ const W = window; W.__links = W.__links || []; if (W.__linkMax !== undefined && W.__links.length >= W.__linkMax){ const e = new Error('quota'); e.code = 'auth/quota-exceeded'; throw e; } W.__links.push(email); }   // __linkMax: the free plan's daily limit
 export function isSignInWithEmailLink(){ return false; }
 export async function signInWithEmailLink(){ }
