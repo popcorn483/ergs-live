@@ -63,3 +63,4 @@ When `firestore.rules` changes, change `canWrite` / `RD` in `fake/firebase-fires
 - `flow46.js` (STUB3=1): Squads, sign-in emails to players who have never opened the app (tick some, a squad or all; the 5-a-day link limit) and each squad's not-on-the-app list sent to its coaches.
 - `flow47.js` (STUB3=1): Photos, inside an album: sort by most liked, and the prompts that players tag themselves (album banner for players and coaches, the question on an opened photo).
 - `flow48.js` (STUB3=1): Coaches, sorting the list (Sort box and column headings) and the role filter.
+- `flow49.js` (STUB3=1): Rugby terms, the long list (groups, search, plain definition cards, the truck and trailer animation).
