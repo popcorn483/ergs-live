@@ -16,6 +16,27 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
     ok(sn.sam === '3 d' && /3 days ago/.test(sn.lab) && sn.h <= 40 && !sn.wide, 'each player with a sign-in shows when they last opened the app, on the row itself (Sam Smith: “' + sn.sam + '”), still one short line');
     ok(sn.never.length > 0 && sn.never.every(t => t === 'Never') && sn.noacc === 0, 'a player who has a sign-in but hasn’t opened the app says “Never” (' + sn.never.length + '); players with no email just say “No email”');
     await p.evaluate(() => document.querySelector('#sqCleanBar').scrollIntoView()); await p.screenshot({path:'/tmp/sq-seen.png'}); await p.evaluate(() => scrollTo(0, 0)); }
+  { // the Sort box beside All / No email yet
+    const names = () => p.evaluate(() => { const out = []; let g = []; [...document.querySelector('#sqList').children].forEach(e => { if (e.classList.contains('sq-row')){ if (e.offsetParent) g.push({n:(e.querySelector('.sq-sum b') || {}).textContent || '', pos:parseInt(((e.querySelector('.sq-sum small') || {}).textContent || '').trim(), 10) || 99, t:+((e.querySelector('.sq-seen') || {dataset:{}}).dataset.t || -1)}); } else if (g.length){ out.push(g); g = []; } }); if (g.length) out.push(g); return out; });
+    const opts = await p.$$eval('#sqcSort option', e => e.map(x => x.textContent)), vis = await p.evaluate(() => { const s = document.querySelector('#sqcSort'), b = document.querySelector('#sqCleanBar'); return !!s.offsetParent && s.getBoundingClientRect().top < document.querySelector('#sqList').getBoundingClientRect().top && b.scrollWidth <= b.clientWidth + 1; });
+    ok(vis && opts.join() === 'Squad order,Position,First name,Surname,Last opened', 'a Sort box sits above the list, beside All / No email yet: ' + opts.join(', '));
+    const base = await names(), flat = g => g.map(x => x.n).join('|'), sur = n => n.trim().split(/\s+/).slice(1).join(' ').toLowerCase(), sorted = (g, f) => g.every((x, i) => !i || f(g[i - 1], x) <= 0);
+    await p.selectOption('#sqcSort', 'last'); await p.waitForTimeout(400); const byL = await names();
+    ok(byL.length === base.length && byL.every(g => sorted(g, (a, b) => sur(a.n).localeCompare(sur(b.n)))) && byL.some((g, i) => flat(g) !== flat(base[i])) && byL.every((g, i) => g.length === base[i].length), 'Surname sorts A to Z, each squad under its own heading (' + byL[0].slice(0, 3).map(x => x.n).join(', ') + '…)');
+    await p.selectOption('#sqcSort', 'first'); await p.waitForTimeout(400); const byF = await names();
+    ok(byF.every(g => sorted(g, (a, b) => a.n.toLowerCase().localeCompare(b.n.toLowerCase()))), 'First name sorts A to Z (' + byF[0].slice(0, 3).map(x => x.n).join(', ') + '…)');
+    const g0 = await p.evaluate(() => { const ids = []; for (const e of document.querySelector('#sqList').children){ if (e.classList.contains('sq-row')) ids.push(e.dataset.id); else if (ids.length) break; } return ids; });
+    await p.evaluate(ids => window.__ev(`(() => { const ids = ${JSON.stringify(ids)}; sqRows().forEach(p => { const i = ids.indexOf(p.id); if (i >= 0 && i < 10) p.pos = String(10 - i); }); sqUI(); })()`), g0); await p.waitForTimeout(600);
+    await p.selectOption('#sqcSort', 'pos'); await p.waitForTimeout(400);
+    const posNow = await p.evaluate(() => { const ids = []; for (const e of document.querySelector('#sqList').children){ if (e.classList.contains('sq-row')) ids.push(e.dataset.id); else if (ids.length) break; } const pos = JSON.parse(window.__ev("JSON.stringify(Object.fromEntries(sqRows().map(p => [p.id, +p.pos || 99])))")); return ids.map(id => pos[id]); });
+    ok(posNow.slice(0, 10).join() === '1,2,3,4,5,6,7,8,9,10' && posNow.slice(10).every(x => x === 99), 'Position sorts 1 upwards, with players who have no position last (' + posNow.slice(0, 12).join(' ') + ')');
+    await p.evaluate(() => window.__ev("SQ.rows = null; SQ.dirty = false; sqUI()")); await p.waitForTimeout(600);
+    await p.selectOption('#sqcSort', 'seen'); await p.waitForTimeout(400); const byS = await names();
+    ok(byS.every(g => sorted(g, (a, b) => b.t - a.t)) && byS.some(g => g[0].t > 0), 'Last opened puts the most recent first, then “Never”, then players with no email');
+    const dirty = await p.evaluate(() => window.__ev("SQ.dirty")), kept = await p.evaluate(() => localStorage.getItem('ergs.sqSort'));
+    await p.selectOption('#sqcSort', ''); await p.waitForTimeout(400); const back = await names();
+    ok(!dirty && kept === 'seen' && back.every((g, i) => flat(g) === flat(base[i])), 'sorting only changes what is shown: nothing to save, the choice is remembered on this device, and “Squad order” puts it back');
+  }
   ok(r.no.length > 0 && r.no.every(t => t === 'No email'), 'players with no sign-in are marked “No email” (' + r.no.length + ')');
   const bar = await p.$$eval('#sqCleanBar button', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
   ok(bar.length === 2 && bar[0] === 'All ' + r.n && bar[1] === 'No email yet ' + r.no.length, 'above the list: ' + bar.join(' | '));
