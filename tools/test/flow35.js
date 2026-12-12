@@ -39,7 +39,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
   }
   ok(r.no.length > 0 && r.no.every(t => t === 'No email'), 'players with no sign-in are marked “No email” (' + r.no.length + ')');
   const bar = await p.$$eval('#sqCleanBar button', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(bar.length === 2 && bar[0] === 'All ' + r.n && bar[1] === 'No email yet ' + r.no.length, 'above the list: ' + bar.join(' | '));
+  ok(bar.length === 4 && bar[0] === 'All ' + r.n && bar[1] === 'No email yet ' + r.no.length && /^Never opened \d+$/.test(bar[2]) && /^On the app \d+$/.test(bar[3]), 'above the list: ' + bar.join(' | '));
+  { // the other filters, and the find box
+    const vis = () => p.evaluate(() => [...document.querySelectorAll('#sqList .sq-row')].filter(x => x.offsetParent).map(x => ({n:(x.querySelector('.sq-sum b') || {}).textContent || '', never:!!x.querySelector('.sq-seen.never'), seen:!!x.querySelector('.sq-seen'), no:x.classList.contains('noacc')})));
+    const want = k => +bar[k].replace(/\D+/g, '');
+    await p.click('#sqCleanBar [data-sqf="never"]'); await p.waitForTimeout(400); let v = await vis();
+    ok(v.length === want(2) && v.every(x => x.never), '“Never opened” leaves the ' + v.length + ' with a sign-in they have not used');
+    await p.click('#sqCleanBar [data-sqf="on"]'); await p.waitForTimeout(400); v = await vis();
+    ok(v.length === want(3) && v.every(x => x.seen && !x.never && !x.no), '“On the app” leaves the ' + v.length + ' who have opened it');
+    await p.click('#sqCleanBar [data-sqf=""]'); await p.waitForTimeout(300);
+    await p.fill('#sqcFind', 'armstr'); await p.waitForTimeout(400); v = await vis();
+    const heads = await p.evaluate(() => [...document.querySelectorAll('#sqList .sq-gh')].filter(h => h.offsetParent).length);
+    ok(v.length > 0 && v.every(x => /armstrong/i.test(x.n)) && heads <= v.length && await p.evaluate(() => document.activeElement.id === 'sqcFind'), 'typing in “Find a player” narrows the list as you type (' + v.length + ' Armstrongs), and empty squad headings go');
+    await p.fill('#sqcFind', 'zzzz'); await p.waitForTimeout(300);
+    ok(/No player matches “zzzz”/.test(await p.evaluate(() => { const e = document.querySelector('#sqcNone'); return e && e.offsetParent ? e.textContent : ''; })), 'a search that finds nobody says so');
+    await p.fill('#sqcFind', ''); await p.waitForTimeout(300); ok((await vis()).length === r.n, 'clearing it brings everyone back'); }
   await p.click('#sqCleanBar [data-sqc="1"]'); await p.waitForTimeout(300);
   const f = await p.evaluate(() => { const vis = e => !!e && !!e.offsetParent; return {rows:[...document.querySelectorAll('#sqList .sq-row')].filter(vis).length, heads:[...document.querySelectorAll('#sqList .sq-gh')].filter(vis).length, allHeads:document.querySelectorAll('#sqList .sq-gh').length}; });
   ok(f.rows === r.no.length && f.heads > 0 && f.heads < f.allHeads, '“No email yet” shows only those ' + f.rows + ', under just their squads (' + f.heads + ' of ' + f.allHeads + ' headings)');
