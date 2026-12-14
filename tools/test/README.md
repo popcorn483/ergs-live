@@ -64,3 +64,4 @@ When `firestore.rules` changes, change `canWrite` / `RD` in `fake/firebase-fires
 - `flow47.js` (STUB3=1): Photos, inside an album: sort by most liked, and the prompts that players tag themselves (album banner for players and coaches, the question on an opened photo).
 - `flow48.js` (STUB3=1): Coaches, sorting the list (Sort box and column headings) and the role filter.
 - `flow49.js` (STUB3=1): Rugby terms, the long list (groups, search, plain definition cards, the truck and trailer animation).
+- `flow50.js` (STUB3=1): Fixtures, "Upload your own" crest for an opponent from the fixture edit box (team app, file or pasted screenshot) and the ERGS Live match form, kept against the team name.
