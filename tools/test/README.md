@@ -65,3 +65,4 @@ When `firestore.rules` changes, change `canWrite` / `RD` in `fake/firebase-fires
 - `flow48.js` (STUB3=1): Coaches, sorting the list (Sort box and column headings) and the role filter.
 - `flow49.js` (STUB3=1): Rugby terms, the long list (groups, search, plain definition cards, the truck and trailer animation).
 - `flow50.js` (STUB3=1): Fixtures, "Upload your own" crest for an opponent from the fixture edit box (team app, file or pasted screenshot) and the ERGS Live match form, kept against the team name.
+- `flow51.js` (STUB3=1): Fixtures graphic, downloading or posting makes ERGS Live match it: edited opponent, home/away, venue and time are sent, and typed fixtures are added (once).
