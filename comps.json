@@ -31,11 +31,11 @@
       "venue": "Cambridge House GS"
      },
      {
-      "date": "2027-01-16",
-      "time": "00:00",
-      "h": "Royal Belfast Academical Inst",
-      "a": "Sullivan Upper School",
-      "venue": "Royal Belfast Academical Inst"
+      "date": "2027-01-06",
+      "time": "14:30",
+      "h": "Down HS",
+      "a": "Wallace High School",
+      "venue": "Down HS"
      },
      {
       "date": "2027-01-16",
@@ -43,6 +43,13 @@
       "h": "Royal School Armagh",
       "a": "Belfast Royal Academy",
       "venue": "Royal School Armagh"
+     },
+     {
+      "date": "2027-01-16",
+      "time": "00:00",
+      "h": "Royal Belfast Academical Inst",
+      "a": "Sullivan Upper School",
+      "venue": "Royal Belfast Academical Inst"
      },
      {
       "date": "2027-01-16",
@@ -71,13 +78,6 @@
       "h": "Enniskillen Royal GS",
       "a": "Ballymena Academy",
       "venue": "Mullaghmeen"
-     },
-     {
-      "date": "2027-01-16",
-      "time": "00:00",
-      "h": "Down HS",
-      "a": "Wallace High School",
-      "venue": "Down HS"
      },
      {
       "date": "2027-01-16",
@@ -944,6 +944,21 @@
   ],
   "meds": [
    {
+    "name": "Danske Bank Medallion Bowl Fixtures & Results",
+    "kind": "ko",
+    "url": "https://ulsterrugby.sportlomo.com/competition_fixtures_results/221509/",
+    "table": [],
+    "games": [
+     {
+      "date": "",
+      "time": "10:00",
+      "h": "Antrim Grammar School",
+      "a": "Friends School",
+      "venue": "Antrim Grammar School"
+     }
+    ]
+   },
+   {
     "name": "Danske Bank Medallion Shield",
     "kind": "ko",
     "url": "https://ulsterrugby.sportlomo.com/competition_fixtures_results/221061/",
@@ -982,7 +997,7 @@
       "time": "10:00",
       "h": "Dromore HS",
       "a": "Down HS",
-      "venue": "Dromore HS"
+      "venue": "Barban Hill"
      },
      {
       "date": "2027-01-09",
@@ -1011,6 +1026,13 @@
       "h": "Craigavon SHS",
       "a": "Limavady GS",
       "venue": "Chambers Park"
+     },
+     {
+      "date": "2027-01-16",
+      "time": "09:45",
+      "h": "Banbridge Academy",
+      "a": "Belfast Royal Academy",
+      "venue": "Banbridge Academy"
      },
      {
       "date": "2026-12-16",
@@ -4504,5 +4526,5 @@
    }
   ]
  },
- "updated": "2026-12-16T19:01:27.295Z"
+ "updated": "2026-12-17T16:45:14.981Z"
 }
